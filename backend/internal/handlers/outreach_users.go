@@ -24,7 +24,8 @@ type outreachUserRow struct {
 // when the campaign is created.
 func (d *Deps) AdminOutreachAllUsers(w http.ResponseWriter, r *http.Request) {
 	cursor, err := db.Collection(models.UsersCollection).Find(r.Context(),
-		bson.M{"email": bson.M{"$nin": bson.A{"", nil}}, "disabled": bson.M{"$ne": true}},
+		// cartes sans compte exclues : leur email est technique
+		bson.M{"email": bson.M{"$nin": bson.A{"", nil}}, "disabled": bson.M{"$ne": true}, "managed": bson.M{"$ne": true}},
 		options.Find().SetProjection(bson.M{"email": 1, "name": 1}).SetLimit(outreachMaxRecipients))
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "Erreur serveur")

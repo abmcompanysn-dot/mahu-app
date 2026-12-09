@@ -229,7 +229,8 @@ func (d *Deps) legacyLoginUser(ctx context.Context, email, password string) (map
 	if err != nil {
 		return nil, err
 	}
-	if user == nil || user.PasswordHash == "" {
+	// Carte sans compte : jamais de connexion, meme si un mot de passe trainait.
+	if user == nil || user.PasswordHash == "" || user.Managed {
 		limitUserLogin.fail(ctx, email)
 		return map[string]any{"success": false, "error": "Email ou mot de passe incorrect."}, nil
 	}
@@ -318,8 +319,9 @@ func (d *Deps) legacyForgotPassword(ctx context.Context, email string) (map[stri
 	if err != nil {
 		return nil, err
 	}
-	// Do not reveal whether the account exists, for security.
-	if user == nil {
+	// Do not reveal whether the account exists, for security. A carte sans
+	// compte has no password to reset.
+	if user == nil || user.Managed {
 		d.logAction(ctx, "forgotPassword", models.LogStatusInfo, "Tentative de reset pour un email inexistant: "+email, email)
 		return genericSuccess, nil
 	}
@@ -359,7 +361,7 @@ func (d *Deps) legacyResetPassword(ctx context.Context, token, newPassword strin
 
 	var user models.User
 	err := db.Collection(models.UsersCollection).FindOne(ctx, bson.M{"resetToken": token}).Decode(&user)
-	if err != nil {
+	if err != nil || user.Managed {
 		d.logAction(ctx, "resetPassword", models.LogStatusError, "Tentative de reset avec un token invalide: "+token, "anonyme")
 		return map[string]any{"success": false, "error": "Token invalide ou deja utilise."}, nil
 	}

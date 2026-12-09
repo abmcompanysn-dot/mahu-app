@@ -44,15 +44,17 @@ func adminMFASetupAllowed(w http.ResponseWriter, r *http.Request, claims *authut
 	return false
 }
 
-// userSessionValid verifie en base que le compte n'est pas desactive et que la
-// session n'a pas ete coupee (mot de passe change) depuis l'emission du jeton.
+// userSessionValid verifie en base que le compte n'est pas desactive (ni une
+// carte sans compte) et que la session n'a pas ete coupee (mot de passe change)
+// depuis l'emission du jeton.
 func userSessionValid(ctx context.Context, claims *authutil.UserClaims) bool {
 	id, err := primitive.ObjectIDFromHex(claims.Sub())
 	if err != nil || claims.IssuedAt == nil || db.DB == nil {
 		return false
 	}
 	var u models.User
-	opts := options.FindOne().SetProjection(bson.M{"disabled": 1, "sessionsValidAfter": 1})
+	// "managed" : une carte sans compte n'a jamais de session valide
+	opts := options.FindOne().SetProjection(bson.M{"disabled": 1, "managed": 1, "sessionsValidAfter": 1})
 	if err := db.Collection(models.UsersCollection).FindOne(ctx, bson.M{"_id": id}, opts).Decode(&u); err != nil {
 		return false
 	}

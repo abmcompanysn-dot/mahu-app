@@ -50,6 +50,7 @@ export function UserProfileEditor({
   profile,
   onSaved,
   slug,
+  managed,
 }: {
   token: string
   userId: string
@@ -57,6 +58,8 @@ export function UserProfileEditor({
   onSaved: (p: Profile) => void
   // Profil en plus du client (multi-profils) ; absent = profil principal
   slug?: string
+  // Carte sans compte : pas d'email de compte, la photo est en general le logo
+  managed?: boolean
 }) {
   const initialLinks = parseLinks(profile.liensSociauxJson)
   const [texts, setTexts] = useState<Record<string, string>>(() =>
@@ -127,7 +130,7 @@ export function UserProfileEditor({
       <div className="grid sm:grid-cols-2 gap-3">
         {TEXT_FIELDS.map(([k, , label]) => (
           <label key={k} className="space-y-1 text-xs text-muted-foreground">
-            {label}
+            {managed && k === "emailPublic" ? "Email affiche (facultatif)" : managed && k === "profession" ? "Ce qu'il / elle vend" : label}
             <Input value={texts[k] ?? ""} onChange={(e) => setTexts((t) => ({ ...t, [k]: e.target.value }))} />
           </label>
         ))}
@@ -172,7 +175,7 @@ export function UserProfileEditor({
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">
-        {([["Photo de profil", photo, setPhoto, photoInput], ["Couverture", cover, setCover, coverInput]] as const).map(
+        {([[managed ? "Logo (ou photo)" : "Photo de profil", photo, setPhoto, photoInput], ["Couverture", cover, setCover, coverInput]] as const).map(
           ([label, url, set, ref]) => (
             <div key={label} className="space-y-1 text-xs text-muted-foreground">
               {label}

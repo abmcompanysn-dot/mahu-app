@@ -48,6 +48,11 @@ func (s *Sender) smtpFromAddress() string {
 // subject, htmlBody, textBody) signature. textBody is optional - a generic
 // fallback is used when omitted, since the message is HTML-first.
 func (s *Sender) Send(to, subject, htmlBody string, textBody ...string) error {
+	// Domaine reserve .invalid (emails techniques des cartes sans compte) :
+	// aucune boite n'existe, on n'envoie rien plutot que de recolter un rejet.
+	if strings.HasSuffix(strings.ToLower(strings.TrimSpace(to)), ".invalid") {
+		return errors.New("adresse technique sans boite mail (.invalid) : rien n'est envoye")
+	}
 	plain := "Veuillez activer l'affichage HTML pour voir ce message."
 	if len(textBody) > 0 && textBody[0] != "" {
 		plain = textBody[0]

@@ -81,6 +81,56 @@ func validateAdminLinks(raw string) (string, error) {
 	return string(out), nil
 }
 
+// cleanAdminProfileFields checks the profile fields sent by an admin (allow
+// list, length, links, images, colour...) and returns them ready for
+// legacySaveProfile, with the list of keys. Shared by the profile editor and
+// the creation of a carte sans compte.
+func cleanAdminProfileFields(body map[string]any) (map[string]any, []string, error) {
+	payload := map[string]any{}
+	changed := []string{}
+	for key, raw := range body {
+		maxLen, allowed := adminEditableProfileFields[key]
+		if !allowed {
+			return nil, nil, fmt.Errorf("Champ non modifiable : %s", key)
+		}
+		v, isString := raw.(string)
+		if !isString {
+			return nil, nil, fmt.Errorf("Valeur invalide pour %s", key)
+		}
+		v = strings.TrimSpace(v)
+		if utf8.RuneCountInString(v) > maxLen {
+			return nil, nil, fmt.Errorf("%s est trop long", key)
+		}
+		switch key {
+		case "Liens_Sociaux_JSON":
+			clean, err := validateAdminLinks(v)
+			if err != nil {
+				return nil, nil, err
+			}
+			v = clean
+		case "URL_Photo", "URL_Couverture":
+			if v != "" && !mahuImagePattern.MatchString(v) {
+				return nil, nil, fmt.Errorf("L'image doit etre envoyee depuis la console (Cloudinary MAHU)")
+			}
+		case "Couleur_Theme":
+			if v != "" && !themeColorPattern.MatchString(v) {
+				return nil, nil, fmt.Errorf("Couleur invalide (format #RRGGBB)")
+			}
+		case "Email_Public":
+			if v != "" && !publicEmailPattern.MatchString(v) {
+				return nil, nil, fmt.Errorf("Email affiche invalide")
+			}
+		default:
+			if unsafeLink(v) {
+				return nil, nil, fmt.Errorf("Valeur refusee pour %s", key)
+			}
+		}
+		payload[key] = v
+		changed = append(changed, key)
+	}
+	return payload, changed, nil
+}
+
 // AdminUpdateUserProfile lets an admin correct a client's public profile
 // (name, job, phone, displayed email, social links, photo, cover) without the
 // client's password - e.g. a client asking MAHU to fix a link label. Only the
@@ -106,55 +156,10 @@ func (d *Deps) AdminUpdateUserProfile(w http.ResponseWriter, r *http.Request, us
 		return
 	}
 
-	payload := map[string]any{}
-	changed := []string{}
-	for key, raw := range body {
-		maxLen, allowed := adminEditableProfileFields[key]
-		if !allowed {
-			httpx.WriteError(w, http.StatusBadRequest, "Champ non modifiable : "+key)
-			return
-		}
-		v, isString := raw.(string)
-		if !isString {
-			httpx.WriteError(w, http.StatusBadRequest, "Valeur invalide pour "+key)
-			return
-		}
-		v = strings.TrimSpace(v)
-		if utf8.RuneCountInString(v) > maxLen {
-			httpx.WriteError(w, http.StatusBadRequest, key+" est trop long")
-			return
-		}
-		switch key {
-		case "Liens_Sociaux_JSON":
-			clean, err := validateAdminLinks(v)
-			if err != nil {
-				httpx.WriteError(w, http.StatusBadRequest, err.Error())
-				return
-			}
-			v = clean
-		case "URL_Photo", "URL_Couverture":
-			if v != "" && !mahuImagePattern.MatchString(v) {
-				httpx.WriteError(w, http.StatusBadRequest, "L'image doit etre envoyee depuis la console (Cloudinary MAHU)")
-				return
-			}
-		case "Couleur_Theme":
-			if v != "" && !themeColorPattern.MatchString(v) {
-				httpx.WriteError(w, http.StatusBadRequest, "Couleur invalide (format #RRGGBB)")
-				return
-			}
-		case "Email_Public":
-			if v != "" && !publicEmailPattern.MatchString(v) {
-				httpx.WriteError(w, http.StatusBadRequest, "Email affiche invalide")
-				return
-			}
-		default:
-			if unsafeLink(v) {
-				httpx.WriteError(w, http.StatusBadRequest, "Valeur refusee pour "+key)
-				return
-			}
-		}
-		payload[key] = v
-		changed = append(changed, key)
+	payload, changed, err := cleanAdminProfileFields(body)
+	if err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, err.Error())
+		return
 	}
 	if len(payload) == 0 {
 		httpx.WriteError(w, http.StatusBadRequest, "Rien a modifier")
@@ -195,6 +200,11 @@ func (d *Deps) AdminUpdateUserProfile(w http.ResponseWriter, r *http.Request, us
 			msg, _ := res["error"].(string)
 			httpx.WriteError(w, http.StatusBadRequest, msg)
 			return
+		}
+		// Carte sans compte : le nom du compte suit le nom affiche (liste admin).
+		if name, _ := payload["Nom_Complet"].(string); user.Managed && name != "" {
+			_, _ = db.Collection(models.UsersCollection).UpdateOne(ctx, bson.M{"_id": user.ID},
+				bson.M{"$set": bson.M{"name": name}})
 		}
 	}
 

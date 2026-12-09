@@ -97,6 +97,9 @@ export interface AdminUserRow {
   role: string
   disabled?: boolean
   aiEnabled?: boolean
+  // Carte sans compte : profil gere seulement par l'admin, aucune connexion
+  managed?: boolean
+  profileUrl?: string
   plan: "gratuit" | "premium" | "pro"
   createdAt: string
 }
@@ -186,6 +189,7 @@ export interface UserDetails {
     profileUrl?: string
     disabled?: boolean
     aiEnabled?: boolean
+    managed?: boolean
     onboardingStatus?: string
     hasPassword: boolean
     providers: string[]
@@ -366,8 +370,19 @@ export const adminApi = {
 
   disable2fa: (token: string) => request<{ success: boolean }>(`${ADMIN_BASE_URL}/2fa/disable`, token, { method: "POST" }),
 
-  listUsers: (token: string, search = "") =>
-    request<{ users: AdminUserRow[] }>(`${ADMIN_BASE_URL}/users?search=${encodeURIComponent(search)}`, token),
+  listUsers: (token: string, search = "", managedOnly = false) =>
+    request<{ users: AdminUserRow[] }>(
+      `${ADMIN_BASE_URL}/users?search=${encodeURIComponent(search)}${managedOnly ? "&managed=1" : ""}`,
+      token
+    ),
+
+  // Carte sans compte (artisan) : adresse du profil, champs du profil (memes noms que updateUserProfile)
+  // et code de carte NFC facultatif. Personne ne pourra se connecter : seul l'admin modifie le profil.
+  createManagedProfile: (token: string, data: { profileUrl: string; cardCode?: string; fields: Record<string, string> }) =>
+    request<{ success: boolean; userId: string; profileUrl: string }>(`${ADMIN_BASE_URL}/managed-profiles`, token, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
 
   updateUserPlan: (token: string, userId: string, plan: string) =>
     request<{ success: boolean }>(`${ADMIN_BASE_URL}/users/${userId}/plan`, token, {

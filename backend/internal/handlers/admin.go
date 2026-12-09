@@ -398,7 +398,12 @@ func (d *Deps) ListUsers(w http.ResponseWriter, r *http.Request) {
 		filter["$or"] = bson.A{
 			bson.M{"email": pattern},
 			bson.M{"name": pattern},
+			bson.M{"profileUrl": pattern},
 		}
+	}
+	// ?managed=1 : seulement les cartes sans compte (page /admin/cartes-sans-compte)
+	if r.URL.Query().Get("managed") == "1" {
+		filter["managed"] = true
 	}
 
 	cursor, err := db.Collection(models.UsersCollection).Find(ctx, filter,

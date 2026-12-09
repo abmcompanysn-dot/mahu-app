@@ -136,8 +136,11 @@ export default function AdminUsersPage() {
                           onClick={() => setDetailsId(u._id)}
                           className="text-left text-primary hover:underline"
                         >
-                          {u.email}
+                          {u.managed ? `/p/${u.profileUrl}` : u.email}
                         </button>
+                        {u.managed && (
+                          <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">carte sans compte</span>
+                        )}
                       </TableCell>
                       <TableCell>{u.name || "-"}</TableCell>
                       <TableCell>{u.role}</TableCell>

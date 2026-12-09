@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Activity, BarChart3, Loader2, Megaphone, Shield, Sparkles, Users, Wallet, IdCard, ShoppingBag, Package, MessageSquare, Building2, BadgeDollarSign, Mail, Monitor, GraduationCap, Printer, Server, QrCode } from "lucide-react"
+import { Activity, BarChart3, Loader2, Megaphone, Shield, Sparkles, Users, Wallet, IdCard, ShoppingBag, Package, MessageSquare, Building2, BadgeDollarSign, Mail, Monitor, GraduationCap, Printer, Server, QrCode, Store } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAdminAuth } from "@/contexts/admin-auth-context"
 
@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/admin/emailing", label: "Emailing clients", icon: Mail },
   { href: "/admin/cloud-pc", label: "Cloud PC", icon: Monitor },
   { href: "/admin/users", label: "Utilisateurs", icon: Users },
+  { href: "/admin/cartes-sans-compte", label: "Cartes sans compte", icon: Store },
   { href: "/admin/announcements", label: "Annonces", icon: Megaphone },
   { href: "/admin/cards", label: "Cartes & revendeurs", icon: IdCard },
   { href: "/admin/cartes-etudiants", label: "Cartes etudiants", icon: GraduationCap },

@@ -139,7 +139,7 @@ func (d *Deps) AdminGetUserDetails(w http.ResponseWriter, r *http.Request, id st
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"user": map[string]any{
 			"_id": user.ID, "email": user.Email, "name": user.Name, "role": user.Role,
-			"profileUrl": user.ProfileURL, "disabled": user.Disabled, "aiEnabled": user.AiEnabled,
+			"profileUrl": user.ProfileURL, "disabled": user.Disabled, "aiEnabled": user.AiEnabled, "managed": user.Managed,
 			"onboardingStatus": user.OnboardingStatus, "hasPassword": user.PasswordHash != "",
 			"providers": providers, "enterpriseId": user.EnterpriseID,
 			"createdAt": user.CreatedAt, "updatedAt": user.UpdatedAt,

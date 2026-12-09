@@ -57,6 +57,12 @@ type User struct {
 	// rollout rather than open to everyone by default.
 	AiEnabled bool `bson:"aiEnabled,omitempty" json:"aiEnabled,omitempty"`
 
+	// Carte sans compte (artisan, commercant qui ne se sert pas d'internet) :
+	// MAHU cree le profil dans /admin et seul l'admin le modifie. Pas de mot de
+	// passe, aucune connexion possible (mot de passe, Google, carte biometrique),
+	// et l'email est une adresse technique ManagedEmail qui ne recoit rien.
+	Managed bool `bson:"managed,omitempty" json:"managed,omitempty"`
+
 	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
 	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
 }
@@ -79,7 +85,7 @@ func (u *User) IDHex() string {
 
 // SessionValid dit si un jeton emis a issuedAt est encore accepte pour ce compte.
 func (u *User) SessionValid(issuedAt time.Time) bool {
-	if u.Disabled {
+	if u.Disabled || u.Managed {
 		return false
 	}
 	if u.SessionsValidAfter != nil && issuedAt.Before(u.SessionsValidAfter.Truncate(time.Second)) {
@@ -87,6 +93,14 @@ func (u *User) SessionValid(issuedAt time.Time) bool {
 	}
 	return true
 }
+
+// ManagedEmailDomain : domaine des emails techniques des cartes sans compte.
+// Le domaine de premier niveau .invalid est reserve (RFC 2606) : aucune boite
+// ne peut exister derriere, et emailutil n'y envoie jamais rien.
+const ManagedEmailDomain = "carte-sans-compte.invalid"
+
+// ManagedEmail est l'email technique (unique) d'une carte sans compte.
+func ManagedEmail(slug string) string { return slug + "@" + ManagedEmailDomain }
 
 // RevokeSessionsNow : valeur a enregistrer dans sessionsValidAfter (a la seconde,
 // comme le champ iat des jetons).

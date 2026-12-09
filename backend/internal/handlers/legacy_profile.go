@@ -67,6 +67,10 @@ func publicEmail(user *models.User, profile *models.Profile) string {
 	if profile != nil && profile.EmailPublic != "" {
 		return profile.EmailPublic
 	}
+	if user.Managed {
+		// Carte sans compte : l'email du compte est technique, jamais affiche.
+		return ""
+	}
 	return user.Email
 }
 

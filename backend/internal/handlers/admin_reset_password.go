@@ -30,6 +30,14 @@ func (d *Deps) AdminResetPasswordToDefault(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	ctx := r.Context()
+	// Une carte sans compte ne doit jamais recevoir de mot de passe.
+	if n, err := db.Collection(models.UsersCollection).CountDocuments(ctx, bson.M{"_id": userID, "managed": true}); err != nil {
+		httpx.WriteError(w, http.StatusInternalServerError, "Erreur serveur")
+		return
+	} else if n > 0 {
+		httpx.WriteError(w, http.StatusBadRequest, "Carte sans compte : pas de mot de passe, seul l'admin modifie ce profil.")
+		return
+	}
 	res, err := db.Collection(models.UsersCollection).UpdateOne(ctx, bson.M{"_id": userID}, bson.M{
 		"$set":   bson.M{"passwordHash": stored, "mustChangePassword": true, "sessionsValidAfter": models.RevokeSessionsNow(), "updatedAt": time.Now()},
 		"$unset": bson.M{"resetToken": "", "resetTokenExpiration": ""},

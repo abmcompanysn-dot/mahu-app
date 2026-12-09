@@ -100,7 +100,11 @@ export function UserDetailsDialog({ userId, onClose }: { userId: string | null; 
     setAddMsg("")
     adminApi
       .getUserDetails(token, userId)
-      .then(setDetails)
+      .then((d) => {
+        setDetails(d)
+        // Carte sans compte : seul l'admin la modifie, l'editeur s'ouvre directement
+        if (d.user.managed) setEditing(true)
+      })
       .catch((err) => setError(err instanceof Error ? err.message : "Erreur de chargement"))
   }, [token, userId])
 
@@ -136,6 +140,7 @@ export function UserDetailsDialog({ userId, onClose }: { userId: string | null; 
                   <Badge variant="outline">{u.role}</Badge>
                   <Badge variant="outline">Plan {details.plan}</Badge>
                   {u.disabled && <Badge variant="destructive">Desactive</Badge>}
+                  {u.managed && <Badge>Carte sans compte</Badge>}
                 </div>
                 {u.profileUrl && (
                   <a
@@ -167,14 +172,18 @@ export function UserDetailsDialog({ userId, onClose }: { userId: string | null; 
             </div>
 
             <Section title="Compte">
-              <Row label="Email">{u.email}</Row>
+              {u.managed ? (
+                <Row label="Type">Carte sans compte : pas d&apos;email ni de mot de passe, seul l&apos;admin modifie le profil</Row>
+              ) : (
+                <Row label="Email">{u.email}</Row>
+              )}
               <Row label="Inscrit le">{formatDate(u.createdAt)}</Row>
               <Row label="Connexion">
-                {[u.hasPassword && "mot de passe", ...u.providers].filter(Boolean).join(", ")}
+                {u.managed ? "aucune" : [u.hasPassword && "mot de passe", ...u.providers].filter(Boolean).join(", ")}
               </Row>
               <Row label="Profil configure">{u.onboardingStatus === "COMPLETED" ? "Oui" : "Non"}</Row>
               <Row label="Acces IA">{u.aiEnabled ? "Oui" : "Non"}</Row>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className={`flex flex-wrap items-center gap-3 pt-2 ${u.managed ? "hidden" : ""}`}>
                 <Button size="sm" variant="outline" disabled={pwdState === "busy"} onClick={resetPassword}>
                   {pwdState === "busy" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <KeyRound className="w-4 h-4 mr-2" />}
                   Remettre le mot de passe par defaut
@@ -200,6 +209,7 @@ export function UserDetailsDialog({ userId, onClose }: { userId: string | null; 
                   token={token}
                   userId={userId}
                   profile={p}
+                  managed={u.managed}
                   onSaved={(np) => setDetails((d) => (d ? { ...d, profile: np } : d))}
                 />
               )}

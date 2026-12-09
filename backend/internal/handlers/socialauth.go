@@ -104,6 +104,10 @@ func (d *Deps) SocialLogin(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusForbidden, map[string]any{"success": false, "error": "Ce compte a ete desactive"})
 		return
 	}
+	if user.Managed {
+		httpx.WriteJSON(w, http.StatusForbidden, map[string]any{"success": false, "error": "Ce profil est gere par MAHU : il n'a pas d'acces en ligne"})
+		return
+	}
 
 	token, err := authutil.SignUserToken(d.Env.JWTSecret, user.ID.Hex(), user.Email, user.Role)
 	if err != nil {
