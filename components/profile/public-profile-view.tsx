@@ -406,6 +406,8 @@ END:VCARD`
                   Email
                 </Button>
               )}
+              {/* Carte sans compte (pas d'email, formulaire coupe) : personne ne lirait le message */}
+              {(profile.Email || profile.Lead_Capture_Actif === "OUI") && (
               <Button
                 variant="outline"
                 onClick={() => {
@@ -418,6 +420,7 @@ END:VCARD`
                 <Send className="w-5 h-5" />
                 Contact
               </Button>
+              )}
             </div>
             )}
 
