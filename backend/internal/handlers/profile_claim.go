@@ -52,6 +52,12 @@ func profileSlugProblem(ctx context.Context, slug string) (string, error) {
 	if owner != nil {
 		return "Cette adresse est deja utilisee.", nil
 	}
+	// Page MAHU PAYME d'organisation a la meme adresse (/pay/<adresse>).
+	if page, err := findPaymePage(ctx, slug); err != nil {
+		return "", err
+	} else if page != nil {
+		return "Cette adresse est deja utilisee.", nil
+	}
 	return "", nil
 }
 

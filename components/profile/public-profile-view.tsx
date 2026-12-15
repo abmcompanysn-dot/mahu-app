@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { 
   Phone, Mail, MapPin, Download, Copy, Check, Send,
   Linkedin, Twitter, Instagram, Facebook, Globe, Github,
-  MessageCircle, Youtube, Ghost, AtSign, Pin, Link2, Lock, KeyRound, ShoppingBag
+  MessageCircle, Youtube, Ghost, AtSign, Pin, Link2, Lock, KeyRound, ShoppingBag, Wallet
 } from "lucide-react"
 import { TikTokIcon } from "@/components/icons/brand-icons"
 import Link from "next/link"
@@ -35,6 +35,7 @@ export interface ProfileData {
   Lead_Capture_Actif: string
   Mode_Confidentiel?: string
   Services_JSON: string
+  Paiements_JSON?: string
   Couleur_Theme: string
   Cacher_Marque: string
   error?: string
@@ -290,6 +291,14 @@ END:VCARD`
   }
 
   const confidential = profile.Mode_Confidentiel === "OUI"
+  const hasPayments = (() => {
+    try {
+      const list = JSON.parse(profile.Paiements_JSON || "[]")
+      return Array.isArray(list) && list.length > 0
+    } catch {
+      return false
+    }
+  })()
   const socialLinks = parseSocialLinks(profile.Liens_Sociaux_JSON)
   const services = (() => {
     try {
@@ -422,6 +431,17 @@ END:VCARD`
               </Button>
               )}
             </div>
+            )}
+
+            {/* Carte MAHU PAYME : moyens de paiement sur /pay/<adresse> */}
+            {hasPayments && (
+              <Link
+                href={`/pay/${encodeURIComponent(username)}`}
+                className="mt-3 flex items-center justify-center gap-2 rounded-xl py-3 font-semibold text-white transition-opacity hover:opacity-90"
+                style={{ background: `linear-gradient(90deg, ${accentColor}, #1DC8F2)` }}
+              >
+                <Wallet className="w-5 h-5" /> Payer
+              </Link>
             )}
 
             {/* Social Links */}

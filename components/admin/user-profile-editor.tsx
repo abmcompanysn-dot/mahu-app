@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input"
 import { adminApi, type UserDetails } from "@/lib/admin-api"
 import { isNumberLink, linkHref } from "@/lib/link-href"
 import { uploadToCloudinary } from "@/lib/cloudinary"
+import { PaymentsEditor } from "@/components/payments/payments-editor"
+import { cleanPayments, parsePayments, type PaymentMethod } from "@/lib/payments"
 
 type Profile = NonNullable<UserDetails["profile"]>
 type Link = { type: string; url: string; label: string }
@@ -66,6 +68,9 @@ export function UserProfileEditor({
     Object.fromEntries(TEXT_FIELDS.map(([k]) => [k, String(profile[k] ?? "")])),
   )
   const [links, setLinks] = useState<Link[]>(initialLinks)
+  // Carte MAHU PAYME : moyens de paiement de la page /pay/<adresse>
+  const initialPayments = parsePayments(profile.paiementsJson)
+  const [payments, setPayments] = useState<PaymentMethod[]>(initialPayments)
   const [photo, setPhoto] = useState(profile.urlPhoto || "")
   const [cover, setCover] = useState(profile.urlCouverture || "")
   const [state, setState] = useState<"idle" | "saving" | "uploading" | "done" | "error">("idle")
@@ -97,6 +102,8 @@ export function UserProfileEditor({
     // un numero tape (WhatsApp / telephone) devient wa.me/... ou tel:+..., une adresse email devient mailto:
     const cleanLinks = links.filter((l) => l.url.trim()).map((l) => ({ ...l, url: linkHref(l.type, l.url) }))
     if (JSON.stringify(cleanLinks) !== JSON.stringify(initialLinks)) fields.Liens_Sociaux_JSON = JSON.stringify(cleanLinks)
+    const cleanPay = cleanPayments(payments)
+    if (JSON.stringify(cleanPay) !== JSON.stringify(cleanPayments(initialPayments))) fields.Paiements_JSON = JSON.stringify(cleanPay)
     if (photo !== (profile.urlPhoto || "")) fields.URL_Photo = photo
     if (cover !== (profile.urlCouverture || "")) fields.URL_Couverture = cover
     if (Object.keys(fields).length === 0) {
@@ -114,6 +121,7 @@ export function UserProfileEditor({
         ...profile,
         ...(Object.fromEntries(TEXT_FIELDS.map(([k]) => [k, texts[k] ?? ""])) as Partial<Profile>),
         liensSociauxJson: JSON.stringify(cleanLinks),
+        paiementsJson: JSON.stringify(cleanPay),
         urlPhoto: photo,
         urlCouverture: cover,
       })
@@ -172,6 +180,13 @@ export function UserProfileEditor({
           Pour un numero, tapez-le simplement (ex. +221 71 095 64 64) : WhatsApp ouvre la discussion, « Numero d&apos;appel » lance l&apos;appel.
           Nom affiche conseille : « Numero commercial », « Bureau »...
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-muted-foreground">
+          Moyens de paiement (carte MAHU PAYME, page /pay/{slug || "adresse"}) - l&apos;argent va directement chez le client
+        </div>
+        <PaymentsEditor value={payments} onChange={setPayments} compact />
       </div>
 
       <div className="grid sm:grid-cols-2 gap-3">

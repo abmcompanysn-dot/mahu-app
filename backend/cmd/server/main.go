@@ -146,6 +146,15 @@ func main() {
 	})))
 	// Cartes sans compte (artisans) : profil cree et modifie seulement par l'admin
 	protected.Handle("POST /api/admin/managed-profiles", adminOnly(http.HandlerFunc(deps.AdminCreateManagedProfile)))
+	// Pages MAHU PAYME d'organisation (/pay/<adresse>, sans compte client)
+	protected.Handle("GET /api/admin/payme-pages", adminOnly(http.HandlerFunc(deps.AdminListPaymePages)))
+	protected.Handle("POST /api/admin/payme-pages", adminOnly(http.HandlerFunc(deps.AdminCreatePaymePage)))
+	protected.Handle("PATCH /api/admin/payme-pages/{id}", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminUpdatePaymePage(w, r, r.PathValue("id"))
+	})))
+	protected.Handle("DELETE /api/admin/payme-pages/{id}", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminDeletePaymePage(w, r, r.PathValue("id"))
+	})))
 	protected.Handle("POST /api/admin/2fa/setup", adminOnly(http.HandlerFunc(deps.Setup2FA)))
 	protected.Handle("POST /api/admin/2fa/confirm", adminOnly(http.HandlerFunc(deps.Confirm2FA)))
 	protected.Handle("POST /api/admin/2fa/disable", adminOnly(http.HandlerFunc(deps.Disable2FA)))

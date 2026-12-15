@@ -206,6 +206,7 @@ export interface UserDetails {
     urlCouverture?: string
     emailPublic?: string
     couleurTheme?: string
+    paiementsJson?: string
     leadCaptureActif: string
     liensSociauxJson: string
   } | null
@@ -323,6 +324,23 @@ async function request<T>(url: string, token: string, options: RequestInit = {})
 
   return response.json() as Promise<T>
 }
+
+// Page MAHU PAYME d'organisation (sans compte client), servie sur /pay/<slug>
+export interface PaymePage {
+  id: string
+  slug: string
+  nom: string
+  sousTitre: string
+  urlPhoto: string
+  couleurTheme: string
+  paiementsJson: string
+  userId?: string
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type PaymePageInput = Partial<Pick<PaymePage, "slug" | "nom" | "sousTitre" | "urlPhoto" | "couleurTheme" | "paiementsJson">>
 
 export const adminApi = {
   login: async (email: string, password: string) => {
@@ -538,6 +556,17 @@ export const adminApi = {
     }),
 
   // slug : un profil en plus du client (sinon le profil principal).
+  listPaymePages: (token: string) => request<{ pages: PaymePage[] }>(`${ADMIN_BASE_URL}/payme-pages`, token),
+
+  createPaymePage: (token: string, data: PaymePageInput) =>
+    request<{ success: boolean; page: PaymePage }>(`${ADMIN_BASE_URL}/payme-pages`, token, { method: "POST", body: JSON.stringify(data) }),
+
+  updatePaymePage: (token: string, id: string, data: PaymePageInput) =>
+    request<{ success: boolean; page: PaymePage }>(`${ADMIN_BASE_URL}/payme-pages/${id}`, token, { method: "PATCH", body: JSON.stringify(data) }),
+
+  deletePaymePage: (token: string, id: string) =>
+    request<{ success: boolean }>(`${ADMIN_BASE_URL}/payme-pages/${id}`, token, { method: "DELETE" }),
+
   updateUserProfile: (token: string, userId: string, fields: Record<string, string>, slug?: string) =>
     request<{ success: boolean; changed: string[] }>(`${ADMIN_BASE_URL}/users/${userId}/profile${slug ? `?slug=${encodeURIComponent(slug)}` : ""}`, token, {
       method: "PATCH",

@@ -40,6 +40,9 @@ type Profile struct {
 	// professional address while the account was opened with a personal one.
 	// Empty = the login email is shown, as before.
 	EmailPublic string    `bson:"emailPublic,omitempty"`
+	// PaiementsJSON : moyens de paiement de la page /pay/<adresse> (carte
+	// MAHU PAYME) - voir handlers/payments.go.
+	PaiementsJSON string    `bson:"paiementsJson,omitempty"`
 	CreatedAt        time.Time `bson:"createdAt"`
 	UpdatedAt        time.Time `bson:"updatedAt"`
 }

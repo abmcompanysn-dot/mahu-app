@@ -27,6 +27,16 @@ func (d *Deps) LegacyGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if action == "getPaymeData" {
+		result, err := d.legacyGetPaymeData(r.Context(), r.URL.Query().Get("user"))
+		if err != nil {
+			httpx.WriteJSON(w, http.StatusOK, map[string]any{"error": "Erreur serveur"})
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, result)
+		return
+	}
+
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"status": "API en ligne", "message": "Veuillez utiliser des requetes POST."})
 }
 

@@ -60,6 +60,8 @@ export interface Profile {
   Mode_Confidentiel?: string
   /** Email affiche sur la carte publique ; vide = email du compte. */
   Email_Public?: string
+  /** Moyens de paiement de la page /pay (carte MAHU PAYME), voir lib/payments.ts. */
+  Paiements_JSON?: string
   Services_JSON: string
   Mise_En_Page: string
   Couleur_Theme: string
@@ -285,6 +287,10 @@ export const api = {
       imageUrl: data.imageBase64
     }, token),
   
+  // Page MAHU PAYME : organisation creee par MAHU, sinon profil du client
+  getPaymeData: (profileUrl: string) =>
+    callAppScriptGet<Record<string, unknown> & { error?: string }>("getPaymeData", { user: profileUrl }),
+
   getPublicProfile: (profileUrl: string) =>
     callAppScriptGet<Profile & { error?: string }>("getProfileData", { user: profileUrl }),
   

@@ -13,7 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  X, GraduationCap } from "lucide-react"
+  X, GraduationCap, Wallet } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/hooks/use-auth"
 
@@ -27,6 +27,7 @@ interface SidebarProps {
 const navItems = [
   { icon: LayoutDashboard, label: "Tableau de bord", href: "/dashboard" },
   { icon: User, label: "Mon Profil", href: "/dashboard/profile" },
+  { icon: Wallet, label: "Mes paiements", href: "/dashboard/paiements", badge: "PayMe" },
   { icon: GraduationCap, label: "Mon portfolio", href: "/dashboard/portfolio" },
   { icon: Sparkles, label: "AI MAHU", href: "/ai", badge: "Nouveau" },
   { icon: Users, label: "Mes Contacts", href: "/dashboard/contacts" },

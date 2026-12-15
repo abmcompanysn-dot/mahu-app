@@ -50,6 +50,11 @@ func applyProfileFields(profile *models.Profile, payload map[string]any) {
 	set("Langue", &profile.Langue)
 	set("Redirection_Site_Web", &profile.RedirectionSiteWeb)
 	set("Mode_Confidentiel", &profile.ModeConfidentiel)
+	if v, ok := payload["Paiements_JSON"].(string); ok {
+		if clean, err := validatePayments(v); err == nil {
+			profile.PaiementsJSON = clean
+		}
+	}
 	// Email affiche sur la carte : vide (= email du compte) ou une adresse valide.
 	if v, ok := payload["Email_Public"].(string); ok {
 		v = strings.TrimSpace(v)
@@ -88,6 +93,9 @@ func cacheProfileForUser(ctx context.Context, user *models.User, profile *models
 }
 
 func (d *Deps) legacySaveProfile(ctx context.Context, payload map[string]any, user *models.User) (map[string]any, error) {
+	if msg := cleanPaymentsPayload(payload); msg != "" {
+		return map[string]any{"success": false, "error": msg}, nil
+	}
 	urlsToPurge := []string{}
 
 	// 1. Handle a profile URL (slug) change first, mirroring the original's
@@ -164,6 +172,7 @@ func (d *Deps) legacySaveProfile(ctx context.Context, payload map[string]any, us
 		"redirectionSiteWeb": profile.RedirectionSiteWeb,
 		"modeConfidentiel":   profile.ModeConfidentiel,
 		"emailPublic":        profile.EmailPublic,
+		"paiementsJson":      profile.PaiementsJSON,
 		"updatedAt":          now,
 	}
 	if _, err := db.Collection(models.ProfilesCollection).UpdateOne(ctx, bson.M{"_id": profile.ID}, bson.M{"$set": update}); err != nil {
@@ -332,6 +341,8 @@ func (d *Deps) legacySetModuleState(ctx context.Context, moduleName string, isEn
 var confidentialPublicFields = []string{
 	"Nom_Complet", "Profession", "Compagnie", "URL_Photo", "URL_Couverture",
 	"Couleur_Theme", "Cacher_Marque", "Mise_En_Page", "Langue", "URL_Profil",
+	// Les moyens de paiement sont publies expres par le client (page /pay).
+	"Paiements_JSON",
 }
 
 // publicProfileView strips a confidential profile down to

@@ -160,7 +160,7 @@ func saveExtraProfileFields(ctx context.Context, user *models.User, ep *models.E
 		"leadCaptureActif": ep.LeadCaptureActif, "servicesJson": ep.ServicesJSON, "miseEnPage": ep.MiseEnPage,
 		"couleurTheme": ep.CouleurTheme, "cacherMarque": ep.CacherMarque, "langue": ep.Langue,
 		"redirectionSiteWeb": ep.RedirectionSiteWeb, "modeConfidentiel": ep.ModeConfidentiel, "emailPublic": ep.EmailPublic,
-		"updatedAt": ep.UpdatedAt,
+		"paiementsJson": ep.PaiementsJSON, "updatedAt": ep.UpdatedAt,
 	}})
 	if err != nil {
 		return err
@@ -218,6 +218,9 @@ func (d *Deps) legacySaveExtraProfile(ctx context.Context, payload map[string]an
 		return map[string]any{"success": false, "error": "Profil introuvable."}, nil
 	}
 	delete(payload, "profileUrl")
+	if msg := cleanPaymentsPayload(payload); msg != "" {
+		return map[string]any{"success": false, "error": msg}, nil
+	}
 	if err := saveExtraProfileFields(ctx, user, ep, payload); err != nil {
 		return nil, err
 	}

@@ -31,6 +31,7 @@ var adminEditableProfileFields = map[string]int{
 	"URL_Photo":          500,
 	"URL_Couverture":     500,
 	"Couleur_Theme":      7,
+	"Paiements_JSON":     20000,
 }
 
 const adminProfileMaxLinks = 30
@@ -112,6 +113,12 @@ func cleanAdminProfileFields(body map[string]any) (map[string]any, []string, err
 			if v != "" && !mahuImagePattern.MatchString(v) {
 				return nil, nil, fmt.Errorf("L'image doit etre envoyee depuis la console (Cloudinary MAHU)")
 			}
+		case "Paiements_JSON":
+			clean, err := validatePayments(v)
+			if err != nil {
+				return nil, nil, err
+			}
+			v = clean
 		case "Couleur_Theme":
 			if v != "" && !themeColorPattern.MatchString(v) {
 				return nil, nil, fmt.Errorf("Couleur invalide (format #RRGGBB)")

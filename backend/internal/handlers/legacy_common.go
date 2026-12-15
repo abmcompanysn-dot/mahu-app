@@ -149,6 +149,7 @@ func profileToMap(p *models.Profile) map[string]any {
 		"Redirection_Site_Web": p.RedirectionSiteWeb,
 		"Mode_Confidentiel":    p.ModeConfidentiel,
 		"Email_Public":         p.EmailPublic,
+		"Paiements_JSON":       p.PaiementsJSON,
 	}
 }
 

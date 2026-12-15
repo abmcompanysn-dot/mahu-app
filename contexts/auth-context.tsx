@@ -36,6 +36,7 @@ export interface AppScriptProfile {
   Mode_Confidentiel?: string
   /** Email affiche sur la carte publique ; vide = email du compte. */
   Email_Public?: string
+  Paiements_JSON?: string
   Services_JSON: string
   Mise_En_Page?: string
   Couleur_Theme?: string

@@ -27,6 +27,7 @@ type adminProfileView struct {
 	LeadCaptureActif string `json:"leadCaptureActif"`
 	LiensSociauxJSON string `json:"liensSociauxJson"`
 	CouleurTheme     string `json:"couleurTheme"`
+	PaiementsJSON    string `json:"paiementsJson"`
 }
 
 type adminExtraProfileView struct {
@@ -73,6 +74,7 @@ func (d *Deps) AdminGetUserDetails(w http.ResponseWriter, r *http.Request, id st
 			NomComplet: p.NomComplet, Telephone: p.Telephone, Profession: p.Profession, Compagnie: p.Compagnie,
 			Location: p.Location, URLPhoto: p.URLPhoto, URLCouverture: p.URLCouverture, EmailPublic: p.EmailPublic,
 			LeadCaptureActif: p.LeadCaptureActif, LiensSociauxJSON: p.LiensSociauxJSON, CouleurTheme: p.CouleurTheme,
+			PaiementsJSON: p.PaiementsJSON,
 		}
 	} else if err != mongo.ErrNoDocuments {
 		httpx.WriteError(w, http.StatusInternalServerError, "Erreur serveur")
@@ -120,7 +122,7 @@ func (d *Deps) AdminGetUserDetails(w http.ResponseWriter, r *http.Request, id st
 				adminProfileView: adminProfileView{NomComplet: ep.NomComplet, Telephone: ep.Telephone, Profession: ep.Profession,
 					Compagnie: ep.Compagnie, Location: ep.Location, URLPhoto: ep.URLPhoto, URLCouverture: ep.URLCouverture,
 					EmailPublic: ep.EmailPublic, LeadCaptureActif: ep.LeadCaptureActif, LiensSociauxJSON: ep.LiensSociauxJSON,
-					CouleurTheme: ep.CouleurTheme},
+					CouleurTheme: ep.CouleurTheme, PaiementsJSON: ep.PaiementsJSON},
 				Slug: ep.Slug, ViewCount: n,
 			})
 		}
