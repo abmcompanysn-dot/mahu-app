@@ -48,7 +48,7 @@ const printAlphabet = "abcdefghjkmnpqrstuvwxyz23456789"
 var (
 	printCodeRe = regexp.MustCompile(`^[a-hjkmnp-z2-9]{12}$`)
 	printTypes  = map[string]string{
-		"mug": "mug", "tableau": "tableau", "carte": "carte", "tshirt": "t-shirt",
+		"mug": "mug", "jeu-cartes": "jeu de cartes", "jeu-dames": "jeu de dames", "tableau": "tableau", "carte": "carte", "tshirt": "t-shirt",
 		"affiche": "affiche", "porte-cles": "porte-clés", "autre": "cadeau",
 	}
 	printImpressions = map[string]bool{"a_faire": true, "en_cours": true, "imprime": true, "livre": true}

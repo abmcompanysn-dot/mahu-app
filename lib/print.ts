@@ -4,10 +4,12 @@
 
 import { PUBLIC_PROFILE_URL } from "@/lib/site"
 
-export type PrintType = "mug" | "tableau" | "carte" | "tshirt" | "affiche" | "porte-cles" | "autre"
+export type PrintType = "mug" | "jeu-cartes" | "jeu-dames" | "tableau" | "carte" | "tshirt" | "affiche" | "porte-cles" | "autre"
 
 export const PRINT_TYPES: { value: PrintType; label: string }[] = [
   { value: "mug", label: "Mug" },
+  { value: "jeu-cartes", label: "Jeu de cartes" },
+  { value: "jeu-dames", label: "Jeu de dames" },
   { value: "tableau", label: "Tableau" },
   { value: "carte", label: "Carte" },
   { value: "tshirt", label: "T-shirt" },
@@ -15,6 +17,31 @@ export const PRINT_TYPES: { value: PrintType; label: string }[] = [
   { value: "porte-cles", label: "Porte-clés" },
   { value: "autre", label: "Autre objet" },
 ]
+
+// Boutique /print. Un produit = un objet a regarder (et sa couleur d'encre) ;
+// un article = une ligne de commande avec son prix en FCFA.
+export type PrintProduct = "mug" | "cartes" | "dames"
+export const PRINT_PRODUCTS: Record<PrintProduct, { ink: string; onInk: string }> = {
+  mug: { ink: "#00a3e4", onInk: "#14161a" },
+  cartes: { ink: "#e5007d", onInk: "#ffffff" },
+  dames: { ink: "#ffdd00", onInk: "#14161a" },
+}
+export type PrintItem = "mug" | "mugqr" | "cartes" | "dames"
+export const PRINT_ITEMS: Record<PrintItem, { name: string; price: number; product: PrintProduct }> = {
+  mug: { name: "Mug simple", price: 3500, product: "mug" },
+  mugqr: { name: "Mug avec QR code", price: 5000, product: "mug" },
+  cartes: { name: "Jeu de cartes", price: 6500, product: "cartes" },
+  dames: { name: "Jeu de dames", price: 10000, product: "dames" },
+}
+/** Couleurs du QR code : toutes assez foncees pour rester lisibles au telephone. */
+export const QR_COLORS = [
+  { name: "Noir", value: "#14161a" },
+  { name: "Bleu", value: "#0a4f94" },
+  { name: "Rose", value: "#b4005c" },
+  { name: "Vert", value: "#0b6238" },
+]
+/** 6500 -> « 6 500 », identique cote serveur et navigateur. */
+export const prix = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0")
 
 export const PRINT_LIMITS = { mots: 30, titre: 120, texte: 3000, nomReponse: 60, reponse: 1500 }
 
