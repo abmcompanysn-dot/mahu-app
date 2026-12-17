@@ -121,3 +121,40 @@ func VerifyUserToken(secret, tokenString string) (*UserClaims, error) {
 	}
 	return claims, nil
 }
+
+// PrintClaims ouvre l'espace du proprietaire d'un seul gadget MAHU PRINT
+// (Subject = identifiant du gadget). Version suit SecretVersion : changer le
+// code secret ferme les sessions ouvertes avec l'ancien.
+type PrintClaims struct {
+	Type    string `json:"type"`
+	Version int    `json:"v"`
+	jwt.RegisteredClaims
+}
+
+func SignPrintToken(secret, gadgetID string, version int) (string, error) {
+	now := time.Now()
+	claims := PrintClaims{
+		Type:    "print_owner",
+		Version: version,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   gadgetID,
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(2 * time.Hour)),
+		},
+	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(secret))
+}
+
+func VerifyPrintToken(secret, tokenString string) (*PrintClaims, error) {
+	claims := &PrintClaims{}
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (any, error) {
+		return []byte(secret), nil
+	}, jwt.WithValidMethods([]string{"HS256"}))
+	if err != nil || !token.Valid {
+		return nil, errors.New("invalid or expired token")
+	}
+	if claims.Type != "print_owner" {
+		return nil, errors.New("not a print owner token")
+	}
+	return claims, nil
+}

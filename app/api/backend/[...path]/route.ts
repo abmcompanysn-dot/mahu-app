@@ -29,6 +29,9 @@ async function forward(request: NextRequest, path: string[]) {
   }
   const authHeader = request.headers.get("authorization")
   if (authHeader) headers["authorization"] = authHeader
+  // Adresse du visiteur, pour les limites anti-abus du backend (MAHU PRINT).
+  const visitorIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]
+  if (visitorIp) headers["x-visitor-ip"] = visitorIp.trim()
 
   const hasBody = !["GET", "HEAD"].includes(request.method)
   if (hasBody) headers["content-type"] = "application/json"

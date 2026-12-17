@@ -23,6 +23,13 @@ var (
 	limitAdminLogin = attemptLimit{"admin-login", 5, 15 * time.Minute}
 	limitAdmin2FA   = attemptLimit{"admin-2fa", 5, 15 * time.Minute}
 	limitForgotPwd  = attemptLimit{"forgot", 3, time.Hour}
+
+	// MAHU PRINT, voir print_public.go. Les invites d'une fete partagent
+	// souvent la meme adresse IP (meme WiFi) : la limite de reponses est large.
+	limitPrintSecret  = attemptLimit{"print-secret", 6, 15 * time.Minute}
+	limitPrintReplyIP = attemptLimit{"print-reply-ip", 20, 10 * time.Minute}
+	limitPrintReply   = attemptLimit{"print-reply", 200, time.Hour}
+	limitPrintNotice  = attemptLimit{"print-notice", 1, 30 * time.Minute}
 )
 
 func (l attemptLimit) key(id string) string { return "ratelimit:" + l.scope + ":" + id }
@@ -45,6 +52,23 @@ func (l attemptLimit) fail(ctx context.Context, id string) {
 	if n, err := db.Redis.Incr(ctx, k).Result(); err == nil && n == 1 {
 		db.Redis.Expire(ctx, k, l.window)
 	}
+}
+
+// take compte un essai et dit s'il est permis. Compter avant de verifier evite
+// qu'une rafale de requetes simultanees passe entre le controle et le compteur.
+func (l attemptLimit) take(ctx context.Context, id string) bool {
+	if db.Redis == nil || id == "" {
+		return true
+	}
+	k := l.key(id)
+	n, err := db.Redis.Incr(ctx, k).Result()
+	if err != nil {
+		return true
+	}
+	if n == 1 {
+		db.Redis.Expire(ctx, k, l.window)
+	}
+	return n <= l.max
 }
 
 // reset efface le compteur apres une connexion reussie.

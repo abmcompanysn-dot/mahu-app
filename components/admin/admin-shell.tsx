@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Activity, BarChart3, Loader2, Megaphone, Shield, Sparkles, Users, Wallet, IdCard, ShoppingBag, Package, MessageSquare, Building2, BadgeDollarSign, Mail, Monitor, GraduationCap, Printer, Server, QrCode, HandCoins, Store } from "lucide-react"
+import { Activity, BarChart3, Loader2, Megaphone, Shield, Sparkles, Users, Wallet, IdCard, ShoppingBag, Package, MessageSquare, Building2, BadgeDollarSign, Mail, Monitor, GraduationCap, Printer, Server, QrCode, HandCoins, Store, Gift } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAdminAuth } from "@/contexts/admin-auth-context"
 
@@ -20,6 +20,7 @@ const NAV_ITEMS = [
   { href: "/admin/cartes-sans-compte", label: "Cartes sans compte", icon: Store },
   { href: "/admin/announcements", label: "Annonces", icon: Megaphone },
   { href: "/admin/payme", label: "MAHU PAYME", icon: HandCoins },
+  { href: "/admin/print", label: "MAHU PRINT", icon: Gift },
   { href: "/admin/cards", label: "Cartes & revendeurs", icon: IdCard },
   { href: "/admin/cartes-etudiants", label: "Cartes etudiants", icon: GraduationCap },
   { href: "/admin/cartes-bu-bees", label: "Generateur Bu Bees", icon: Printer },

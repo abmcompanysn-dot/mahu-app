@@ -155,6 +155,49 @@ func main() {
 	protected.Handle("DELETE /api/admin/payme-pages/{id}", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		deps.AdminDeletePaymePage(w, r, r.PathValue("id"))
 	})))
+	// MAHU PRINT : objets imprimes (mug, tableau, carte...) et page de mots /m/<code>.
+	protected.Handle("GET /api/admin/print-gadgets", adminOnly(http.HandlerFunc(deps.AdminListPrintGadgets)))
+	protected.Handle("POST /api/admin/print-gadgets", adminOnly(http.HandlerFunc(deps.AdminCreatePrintGadget)))
+	protected.Handle("PATCH /api/admin/print-gadgets/{id}", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminUpdatePrintGadget(w, r, r.PathValue("id"))
+	})))
+	protected.Handle("DELETE /api/admin/print-gadgets/{id}", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminDeletePrintGadget(w, r, r.PathValue("id"))
+	})))
+	protected.Handle("POST /api/admin/print-gadgets/{id}/secret", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminResetPrintSecret(w, r, r.PathValue("id"))
+	})))
+	protected.Handle("GET /api/admin/print-gadgets/{id}/replies", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminListPrintReplies(w, r, r.PathValue("id"))
+	})))
+	protected.Handle("PATCH /api/admin/print-gadgets/{id}/replies/{reply}", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminUpdatePrintReply(w, r, r.PathValue("id"), r.PathValue("reply"))
+	})))
+	protected.Handle("DELETE /api/admin/print-gadgets/{id}/replies/{reply}", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminDeletePrintReply(w, r, r.PathValue("id"), r.PathValue("reply"))
+	})))
+	// Sans compte : l'adresse du QR pour lire et repondre, le code secret pour modifier.
+	protected.HandleFunc("GET /api/print/{code}", func(w http.ResponseWriter, r *http.Request) {
+		deps.GetPrintPage(w, r, r.PathValue("code"))
+	})
+	protected.HandleFunc("POST /api/print/{code}/replies", func(w http.ResponseWriter, r *http.Request) {
+		deps.SubmitPrintReply(w, r, r.PathValue("code"))
+	})
+	protected.HandleFunc("POST /api/print/{code}/session", func(w http.ResponseWriter, r *http.Request) {
+		deps.OpenPrintOwnerSession(w, r, r.PathValue("code"))
+	})
+	protected.HandleFunc("GET /api/print/{code}/owner", func(w http.ResponseWriter, r *http.Request) {
+		deps.GetPrintOwner(w, r, r.PathValue("code"))
+	})
+	protected.HandleFunc("PATCH /api/print/{code}/owner", func(w http.ResponseWriter, r *http.Request) {
+		deps.UpdatePrintOwner(w, r, r.PathValue("code"))
+	})
+	protected.HandleFunc("PATCH /api/print/{code}/replies/{reply}", func(w http.ResponseWriter, r *http.Request) {
+		deps.UpdatePrintOwnerReply(w, r, r.PathValue("code"), r.PathValue("reply"))
+	})
+	protected.HandleFunc("DELETE /api/print/{code}/replies/{reply}", func(w http.ResponseWriter, r *http.Request) {
+		deps.DeletePrintOwnerReply(w, r, r.PathValue("code"), r.PathValue("reply"))
+	})
 	protected.Handle("POST /api/admin/2fa/setup", adminOnly(http.HandlerFunc(deps.Setup2FA)))
 	protected.Handle("POST /api/admin/2fa/confirm", adminOnly(http.HandlerFunc(deps.Confirm2FA)))
 	protected.Handle("POST /api/admin/2fa/disable", adminOnly(http.HandlerFunc(deps.Disable2FA)))

@@ -29,6 +29,9 @@ const MYFOCUS_PATHS: Record<string, string> = { "/": "/myfocus", "/confidentiali
 // robotique.mahu.cards : site MAHU Robotique System (app/robotique).
 const ROBOTIQUE_HOST = "robotique.mahu.cards"
 
+// print.mahu.cards : site MAHU PRINT (app/print).
+const PRINT_HOST = "print.mahu.cards"
+
 // Robots d'IA (entrainement, resume, agents) : refuses sur tout le site.
 // Les moteurs de recherche (Googlebot, Bingbot) et les apercus de liens
 // (WhatsApp, facebookexternalhit, LinkedIn) restent autorises.
@@ -79,8 +82,8 @@ export function proxy(request: NextRequest) {
   // Profils publics et cartes : une seule adresse officielle (call.mahu.cards,
   // voir lib/site.ts). Un lien ouvert sur un autre domaine Mahu y est
   // redirige, pour que tous les liens partages et QR restent identiques.
-  // /pay/ = page de paiement de la carte MAHU PAYME.
-  const isPublicCardPath = pathname.startsWith("/p/") || pathname.startsWith("/c/") || pathname.startsWith("/pay/")
+  // /pay/ = page de paiement de la carte MAHU PAYME, /m/ = page d'un gadget MAHU PRINT.
+  const isPublicCardPath = ["/p/", "/c/", "/pay/", "/m/"].some((prefix) => pathname.startsWith(prefix))
   if (isPublicCardPath && hostname !== PUBLIC_PROFILE_HOST && hostname.endsWith("mahu.cards")) {
     const target = new URL(pathname + request.nextUrl.search, PUBLIC_PROFILE_URL)
     return NextResponse.redirect(target, 308)
@@ -100,6 +103,10 @@ export function proxy(request: NextRequest) {
 
   if (hostname === ROBOTIQUE_HOST && pathname === "/") {
     return NextResponse.redirect(new URL("/robotique", `https://${ROBOTIQUE_HOST}`))
+  }
+
+  if (hostname === PRINT_HOST && pathname === "/") {
+    return NextResponse.redirect(new URL("/print", `https://${PRINT_HOST}`))
   }
 
   if (hostname === CLOUD_HOST && pathname === "/") {

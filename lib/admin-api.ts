@@ -3,6 +3,7 @@
 // token utilisateur normal (type "admin" cote backend, cle localStorage separee).
 import { callAppScript, type ApiResponse } from "@/lib/api"
 import type { Product } from "@/lib/shop-api"
+import type { PrintMot, PrintReply, PrintType } from "@/lib/print"
 
 const AUTH_BASE_URL = "/api/backend/api/auth"
 const ADMIN_BASE_URL = "/api/backend/api/admin"
@@ -342,6 +343,33 @@ export interface PaymePage {
 
 export type PaymePageInput = Partial<Pick<PaymePage, "slug" | "nom" | "sousTitre" | "urlPhoto" | "couleurTheme" | "paiementsJson">>
 
+// Gadget MAHU PRINT (mug, tableau, carte...), avec ou sans QR code vers /m/<code>
+export interface PrintGadget {
+  id: string
+  code: string
+  type: PrintType
+  avecQr: boolean
+  statut: "actif" | "pause" | "bloque"
+  clientNom: string
+  clientContact: string
+  noteAtelier: string
+  quantite: number
+  impression: "a_faire" | "en_cours" | "imprime" | "livre"
+  pour: string
+  de: string
+  titre: string
+  urlPhoto: string
+  couleurTheme: string
+  mots: PrintMot[] | null
+  reponsesOuvertes: boolean
+  emailAvis: string
+  createdAt: string
+  reponses: number
+  nonLues: number
+}
+
+export type PrintGadgetInput = Partial<Omit<PrintGadget, "id" | "code" | "createdAt" | "reponses" | "nonLues">>
+
 export const adminApi = {
   login: async (email: string, password: string) => {
     const response = await fetch(`${AUTH_BASE_URL}/login`, {
@@ -563,6 +591,30 @@ export const adminApi = {
 
   updatePaymePage: (token: string, id: string, data: PaymePageInput) =>
     request<{ success: boolean; page: PaymePage }>(`${ADMIN_BASE_URL}/payme-pages/${id}`, token, { method: "PATCH", body: JSON.stringify(data) }),
+
+  listPrintGadgets: (token: string) => request<{ gadgets: PrintGadget[] }>(`${ADMIN_BASE_URL}/print-gadgets`, token),
+
+  // Le code secret n'est renvoye qu'ici et par resetPrintSecret : le serveur n'en garde qu'une empreinte.
+  createPrintGadget: (token: string, data: PrintGadgetInput) =>
+    request<{ gadget: PrintGadget; secret: string }>(`${ADMIN_BASE_URL}/print-gadgets`, token, { method: "POST", body: JSON.stringify(data) }),
+
+  updatePrintGadget: (token: string, id: string, data: PrintGadgetInput) =>
+    request<{ gadget: PrintGadget }>(`${ADMIN_BASE_URL}/print-gadgets/${id}`, token, { method: "PATCH", body: JSON.stringify(data) }),
+
+  deletePrintGadget: (token: string, id: string) =>
+    request<{ success: boolean }>(`${ADMIN_BASE_URL}/print-gadgets/${id}`, token, { method: "DELETE" }),
+
+  resetPrintSecret: (token: string, id: string) =>
+    request<{ secret: string }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/secret`, token, { method: "POST" }),
+
+  listPrintReplies: (token: string, id: string) =>
+    request<{ reponses: PrintReply[] }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/replies`, token),
+
+  updatePrintReply: (token: string, id: string, replyId: string, data: { publiee?: boolean; lue?: boolean }) =>
+    request<{ success: boolean }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/replies/${replyId}`, token, { method: "PATCH", body: JSON.stringify(data) }),
+
+  deletePrintReply: (token: string, id: string, replyId: string) =>
+    request<{ success: boolean }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/replies/${replyId}`, token, { method: "DELETE" }),
 
   deletePaymePage: (token: string, id: string) =>
     request<{ success: boolean }>(`${ADMIN_BASE_URL}/payme-pages/${id}`, token, { method: "DELETE" }),

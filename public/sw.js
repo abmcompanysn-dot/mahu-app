@@ -27,6 +27,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url)
   // Ne jamais mettre en cache les appels API - toujours des donnees fraiches.
   if (url.pathname.startsWith("/api/")) return
+  // Pages MAHU PRINT (/m/...) : mots prives, jamais gardes sur le telephone.
+  if (url.pathname.startsWith("/m/")) return
   // Jamais de cache pour les telechargements (APK MyFocus...) : un vieux
   // fichier en cache etait redonne apres chaque nouvelle version.
   if (/\.(apk|zip|pdf)$/i.test(url.pathname)) return

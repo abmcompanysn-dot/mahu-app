@@ -74,6 +74,8 @@ func EnsureIndexes(ctx context.Context) error {
 		{models.ExtraProfilesCollection, bson.D{{Key: "slug", Value: 1}}, true, false},
 		{models.ExtraProfilesCollection, bson.D{{Key: "userId", Value: 1}}, false, false},
 		{models.PaymePagesCollection, bson.D{{Key: "slug", Value: 1}}, true, false},
+		{models.PrintGadgetsCollection, bson.D{{Key: "code", Value: 1}}, true, false},
+		{models.PrintRepliesCollection, bson.D{{Key: "gadgetId", Value: 1}, {Key: "createdAt", Value: -1}}, false, false},
 		{models.PhysicalCardsCollection, bson.D{{Key: "codeCarte", Value: 1}}, true, false},
 		{models.PawaPayCheckoutsCollection, bson.D{{Key: "checkoutId", Value: 1}}, true, false},
 		{models.GmailConnectionsCollection, bson.D{{Key: "userId", Value: 1}}, true, false},
