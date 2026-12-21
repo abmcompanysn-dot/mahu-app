@@ -13,7 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  X, GraduationCap, Wallet } from "lucide-react"
+  X, GraduationCap, Wallet, CalendarDays } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/hooks/use-auth"
 
@@ -31,6 +31,7 @@ const navItems = [
   { icon: GraduationCap, label: "Mon portfolio", href: "/dashboard/portfolio" },
   { icon: Sparkles, label: "AI MAHU", href: "/ai", badge: "Nouveau" },
   { icon: Users, label: "Mes Contacts", href: "/dashboard/contacts" },
+  { icon: CalendarDays, label: "Mes rendez-vous", href: "/dashboard/rendez-vous" },
   { icon: Building2, label: "Entreprise", href: "/dashboard/enterprise", badge: "Pro" },
   { icon: Settings, label: "Parametres", href: "/dashboard/settings" },
 ]
@@ -50,7 +51,12 @@ export function DashboardSidebar({
 
   // Mode IA reste cache tant qu'un admin ne l'a pas active pour ce compte
   // (rollout controle) - voir requireAiAccess cote backend.
-  const visibleNavItems = navItems.filter((item) => item.href !== "/ai" || user?.Ai_Enabled)
+  // Meme principe pour les rendez-vous (User.RdvEnabled, interrupteur dans /admin/users).
+  const visibleNavItems = navItems.filter(
+    (item) =>
+      (item.href !== "/ai" || user?.Ai_Enabled) &&
+      (item.href !== "/dashboard/rendez-vous" || user?.Rdv_Enabled)
+  )
 
   const SidebarContent = () => (
     <>

@@ -276,6 +276,9 @@ func (d *Deps) legacyGetProfileData(ctx context.Context, profileURL string) (map
 	data := profileToMap(profile)
 	data["Email"] = publicEmail(&user, profile)
 	data["URL_Profil"] = user.ProfileURL
+	if v := rdvActifPourProfil(ctx, &user); v != "" {
+		data["Rdv_Actif"] = v
+	}
 
 	if user.EnterpriseID != "" {
 		if entID, err := primitive.ObjectIDFromHex(user.EnterpriseID); err == nil {
@@ -343,6 +346,8 @@ var confidentialPublicFields = []string{
 	"Couleur_Theme", "Cacher_Marque", "Mise_En_Page", "Langue", "URL_Profil",
 	// Les moyens de paiement sont publies expres par le client (page /pay).
 	"Paiements_JSON",
+	// La prise de rendez-vous ne revele aucun contact du titulaire.
+	"Rdv_Actif",
 }
 
 // publicProfileView strips a confidential profile down to

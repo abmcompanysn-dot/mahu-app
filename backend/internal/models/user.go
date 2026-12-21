@@ -57,6 +57,10 @@ type User struct {
 	// rollout rather than open to everyone by default.
 	AiEnabled bool `bson:"aiEnabled,omitempty" json:"aiEnabled,omitempty"`
 
+	// Prise de rendez-vous sur le profil public : fermee tant qu'un admin ne
+	// l'a pas activee pour ce compte (handlers/rendezvous.go).
+	RdvEnabled bool `bson:"rdvEnabled,omitempty" json:"rdvEnabled,omitempty"`
+
 	// Carte sans compte (artisan, commercant qui ne se sert pas d'internet) :
 	// MAHU cree le profil dans /admin et seul l'admin le modifie. Pas de mot de
 	// passe, aucune connexion possible (mot de passe, Google, carte biometrique),

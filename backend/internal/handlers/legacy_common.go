@@ -167,6 +167,7 @@ func userToMap(u *models.User) map[string]any {
 		"Onboarding_Status": u.OnboardingStatus,
 		"ID_Entreprise":     u.EnterpriseID,
 		"Ai_Enabled":        u.AiEnabled,
+		"Rdv_Enabled":       u.RdvEnabled,
 	}
 }
 

@@ -86,6 +86,19 @@ export default function AdminUsersPage() {
     }
   }
 
+  const handleToggleRdvEnabled = async (userId: string, rdvEnabled: boolean) => {
+    if (!token) return
+    setSavingId(userId)
+    try {
+      await adminApi.setUserRdvEnabled(token, userId, rdvEnabled)
+      setUsers((prev) => prev.map((u) => (u._id === userId ? { ...u, rdvEnabled } : u)))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erreur")
+    } finally {
+      setSavingId(null)
+    }
+  }
+
   return (
     <div className="p-6 md:p-10">
       <div className="max-w-5xl mx-auto space-y-6">
@@ -125,6 +138,7 @@ export default function AdminUsersPage() {
                     <TableHead>Plan</TableHead>
                     <TableHead>Actif</TableHead>
                     <TableHead>Acces IA</TableHead>
+                    <TableHead title="Prise de rendez-vous sur le profil public">Rendez-vous</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -172,6 +186,14 @@ export default function AdminUsersPage() {
                           checked={!!u.aiEnabled}
                           disabled={savingId === u._id}
                           onCheckedChange={(checked) => handleToggleAiEnabled(u._id, checked)}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {/* une carte sans compte n'a personne pour gerer ses rendez-vous */}
+                        <Switch
+                          checked={!!u.rdvEnabled}
+                          disabled={savingId === u._id || (!!u.managed && !u.rdvEnabled)}
+                          onCheckedChange={(checked) => handleToggleRdvEnabled(u._id, checked)}
                         />
                       </TableCell>
                     </TableRow>

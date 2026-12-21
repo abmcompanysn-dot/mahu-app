@@ -135,6 +135,9 @@ func main() {
 	protected.Handle("PATCH /api/admin/users/{id}/ai-access", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		deps.SetUserAiEnabled(w, r, r.PathValue("id"))
 	})))
+	protected.Handle("PATCH /api/admin/users/{id}/rdv", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.SetUserRdvEnabled(w, r, r.PathValue("id"))
+	})))
 	protected.Handle("POST /api/admin/users/{id}/reset-password", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		deps.AdminResetPasswordToDefault(w, r, r.PathValue("id"))
 	})))

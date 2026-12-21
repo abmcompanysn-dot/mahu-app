@@ -98,6 +98,8 @@ export interface AdminUserRow {
   role: string
   disabled?: boolean
   aiEnabled?: boolean
+  // Prise de rendez-vous sur le profil (Mes rendez-vous dans le tableau de bord)
+  rdvEnabled?: boolean
   // Carte sans compte : profil gere seulement par l'admin, aucune connexion
   managed?: boolean
   profileUrl?: string
@@ -450,6 +452,12 @@ export const adminApi = {
     request<{ success: boolean }>(`${ADMIN_BASE_URL}/users/${userId}/ai-access`, token, {
       method: "PATCH",
       body: JSON.stringify({ aiEnabled }),
+    }),
+
+  setUserRdvEnabled: (token: string, userId: string, rdvEnabled: boolean) =>
+    request<{ success: boolean }>(`${ADMIN_BASE_URL}/users/${userId}/rdv`, token, {
+      method: "PATCH",
+      body: JSON.stringify({ rdvEnabled }),
     }),
 
   // Cartes/revendeurs : actions legacy existantes (backend/internal/handlers/legacy_admin.go),

@@ -60,40 +60,47 @@ func EnsureIndexes(ctx context.Context) error {
 		keys       bson.D
 		unique     bool
 		sparse     bool
+		partial    bson.M
 	}
 
 	specs := []spec{
-		{models.UsersCollection, bson.D{{Key: "email", Value: 1}}, true, false},
-		{models.UsersCollection, bson.D{{Key: "profileUrl", Value: 1}}, true, true},
-		{models.AdminUsersCollection, bson.D{{Key: "email", Value: 1}}, true, false},
-		{models.BiometricCardsCollection, bson.D{{Key: "cardCode", Value: 1}}, true, false},
-		{models.BiometricCardsCollection, bson.D{{Key: "userId", Value: 1}}, true, false},
-		{models.PaymentsCollection, bson.D{{Key: "paydunyaInvoiceToken", Value: 1}}, true, false},
-		{models.SubscriptionsCollection, bson.D{{Key: "userId", Value: 1}}, true, false},
-		{models.ProfilesCollection, bson.D{{Key: "userId", Value: 1}}, true, false},
-		{models.ExtraProfilesCollection, bson.D{{Key: "slug", Value: 1}}, true, false},
-		{models.ExtraProfilesCollection, bson.D{{Key: "userId", Value: 1}}, false, false},
-		{models.PaymePagesCollection, bson.D{{Key: "slug", Value: 1}}, true, false},
-		{models.PrintGadgetsCollection, bson.D{{Key: "code", Value: 1}}, true, false},
-		{models.PrintRepliesCollection, bson.D{{Key: "gadgetId", Value: 1}, {Key: "createdAt", Value: -1}}, false, false},
-		{models.PhysicalCardsCollection, bson.D{{Key: "codeCarte", Value: 1}}, true, false},
-		{models.PawaPayCheckoutsCollection, bson.D{{Key: "checkoutId", Value: 1}}, true, false},
-		{models.GmailConnectionsCollection, bson.D{{Key: "userId", Value: 1}}, true, false},
-		{models.CardOrdersCollection, bson.D{{Key: "reference", Value: 1}}, true, false},
-		{models.MyFocusDevicesCollection, bson.D{{Key: "deviceId", Value: 1}}, true, false},
-		{models.ProductsCollection, bson.D{{Key: "slug", Value: 1}}, true, false},
-		{models.ProspectsCollection, bson.D{{Key: "dateCapture", Value: -1}}, false, false},
-		{models.OutreachRecipientsCollection, bson.D{{Key: "token", Value: 1}}, true, false},
-		{models.OutreachRecipientsCollection, bson.D{{Key: "campaignId", Value: 1}, {Key: "status", Value: 1}}, false, false},
-		{models.PortfoliosCollection, bson.D{{Key: "userId", Value: 1}}, true, false},
-		{models.CloudPCsCollection, bson.D{{Key: "cardCode", Value: 1}}, true, false},
-		{models.SocialConnectionsCollection, bson.D{{Key: "userId", Value: 1}, {Key: "provider", Value: 1}}, true, false},
+		{models.UsersCollection, bson.D{{Key: "email", Value: 1}}, true, false, nil},
+		{models.UsersCollection, bson.D{{Key: "profileUrl", Value: 1}}, true, true, nil},
+		{models.AdminUsersCollection, bson.D{{Key: "email", Value: 1}}, true, false, nil},
+		{models.BiometricCardsCollection, bson.D{{Key: "cardCode", Value: 1}}, true, false, nil},
+		{models.BiometricCardsCollection, bson.D{{Key: "userId", Value: 1}}, true, false, nil},
+		{models.PaymentsCollection, bson.D{{Key: "paydunyaInvoiceToken", Value: 1}}, true, false, nil},
+		{models.SubscriptionsCollection, bson.D{{Key: "userId", Value: 1}}, true, false, nil},
+		{models.ProfilesCollection, bson.D{{Key: "userId", Value: 1}}, true, false, nil},
+		{models.ExtraProfilesCollection, bson.D{{Key: "slug", Value: 1}}, true, false, nil},
+		{models.ExtraProfilesCollection, bson.D{{Key: "userId", Value: 1}}, false, false, nil},
+		{models.PaymePagesCollection, bson.D{{Key: "slug", Value: 1}}, true, false, nil},
+		{models.PrintGadgetsCollection, bson.D{{Key: "code", Value: 1}}, true, false, nil},
+		{models.PrintRepliesCollection, bson.D{{Key: "gadgetId", Value: 1}, {Key: "createdAt", Value: -1}}, false, false, nil},
+		{models.PhysicalCardsCollection, bson.D{{Key: "codeCarte", Value: 1}}, true, false, nil},
+		{models.PawaPayCheckoutsCollection, bson.D{{Key: "checkoutId", Value: 1}}, true, false, nil},
+		{models.GmailConnectionsCollection, bson.D{{Key: "userId", Value: 1}}, true, false, nil},
+		{models.CardOrdersCollection, bson.D{{Key: "reference", Value: 1}}, true, false, nil},
+		{models.MyFocusDevicesCollection, bson.D{{Key: "deviceId", Value: 1}}, true, false, nil},
+		{models.ProductsCollection, bson.D{{Key: "slug", Value: 1}}, true, false, nil},
+		{models.ProspectsCollection, bson.D{{Key: "dateCapture", Value: -1}}, false, false, nil},
+		{models.OutreachRecipientsCollection, bson.D{{Key: "token", Value: 1}}, true, false, nil},
+		{models.OutreachRecipientsCollection, bson.D{{Key: "campaignId", Value: 1}, {Key: "status", Value: 1}}, false, false, nil},
+		{models.PortfoliosCollection, bson.D{{Key: "userId", Value: 1}}, true, false, nil},
+		{models.CloudPCsCollection, bson.D{{Key: "cardCode", Value: 1}}, true, false, nil},
+		{models.SocialConnectionsCollection, bson.D{{Key: "userId", Value: 1}, {Key: "provider", Value: 1}}, true, false, nil},
+		// un creneau ne peut etre pris qu'une fois tant que le rendez-vous n'est pas annule
+		{models.RdvCollection, bson.D{{Key: "ownerId", Value: 1}, {Key: "start", Value: 1}}, true, false, bson.M{"active": true}},
+		{models.RdvCollection, bson.D{{Key: "ownerId", Value: 1}, {Key: "start", Value: -1}}, false, false, nil},
 	}
 
 	for _, s := range specs {
 		opts := options.Index().SetUnique(s.unique)
 		if s.sparse {
 			opts.SetSparse(true)
+		}
+		if s.partial != nil {
+			opts.SetPartialFilterExpression(s.partial)
 		}
 		_, err := Collection(s.collection).Indexes().CreateOne(ctx, mongo.IndexModel{Keys: s.keys, Options: opts})
 		if err != nil {

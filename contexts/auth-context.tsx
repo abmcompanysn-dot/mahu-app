@@ -19,6 +19,8 @@ export interface AppScriptUser {
   URL_Profil_3?: string
   Onboarding_Status: string
   Ai_Enabled: boolean
+  // Prise de rendez-vous ouverte par l'admin pour ce compte
+  Rdv_Enabled?: boolean
 }
 
 export interface AppScriptProfile {

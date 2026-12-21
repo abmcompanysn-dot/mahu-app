@@ -137,6 +137,43 @@ export interface ApiResponse<T = unknown> {
   data?: T
 }
 
+// Rendez-vous (voir backend/internal/handlers/rendezvous.go). Heures de Dakar.
+export interface RdvPlage { weekday: number; start: string; end: string }
+export interface RdvConfig {
+  plages: RdvPlage[]
+  pauseStart: string
+  pauseEnd: string
+  minutes: number
+  prevenance: number
+  joursAvance: number
+  lieu: string
+  note: string
+}
+export interface RdvJour { date: string; label: string; creneaux: string[] }
+export interface RdvSlotsResponse {
+  success: boolean
+  error?: string
+  jours?: RdvJour[]
+  minutes?: number
+  lieu?: string
+  note?: string
+}
+export interface RdvItem {
+  id: string
+  date: string
+  heure: string
+  quand: string
+  minutes: number
+  nom: string
+  telephone: string
+  email?: string
+  entreprise?: string
+  motif?: string
+  statut: "en_attente" | "confirme" | "annule"
+  whatsapp?: string
+  createdAt: string
+}
+
 // Fonction helper pour appeler l'API AppScript via le proxy Next.js
 export async function callAppScript<T = unknown>(
   action: string,
@@ -348,6 +385,20 @@ export const api = {
 
   getTeamCards: (token: string) =>
     callAppScript("getTeamCards", {}, token),
+
+  // Rendez-vous (option ouverte par l'admin, compte par compte)
+  getRdvSlots: (profileUrl: string) =>
+    callAppScript("getRdvSlots", { profileUrl }) as Promise<RdvSlotsResponse>,
+  bookRdv: (data: { profileUrl: string; date: string; heure: string; nom: string; telephone: string; entreprise?: string; email?: string; motif?: string }) =>
+    callAppScript("bookRdv", data) as Promise<{ success: boolean; error?: string; quand?: string }>,
+  getRdvConfig: (token: string) =>
+    callAppScript("getRdvConfig", {}, token) as Promise<{ success: boolean; error?: string; configure?: boolean; config?: RdvConfig; profileUrl?: string }>,
+  saveRdvConfig: (token: string, config: RdvConfig) =>
+    callAppScript("saveRdvConfig", { ...config }, token),
+  listRdv: (token: string, scope: "avenir" | "passes") =>
+    callAppScript("listRdv", { scope }, token) as Promise<{ success: boolean; error?: string; rendezVous?: RdvItem[] }>,
+  updateRdvStatus: (token: string, id: string, statut: "confirme" | "annule") =>
+    callAppScript("updateRdvStatus", { id, statut }, token),
 
   updateProspectStatus: (token: string, prospectId: string, statut: "nouveau" | "a_rappeler" | "ignore") =>
     callAppScript("updateProspectStatus", { prospectId, statut }, token),

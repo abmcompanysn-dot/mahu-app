@@ -12,6 +12,7 @@ import Link from "next/link"
 import { api } from "@/lib/api"
 import { LEAD_CHANNELS, PHONE_PREFIXES, formatLeadContact, type LeadChannel } from "@/lib/lead-contact"
 import { BlankCardActivation } from "@/components/profile/blank-card-activation"
+import { RdvBooking } from "@/components/profile/rdv-booking"
 import { Button } from "@/components/ui/button"
 import { optimizedImage } from "@/lib/image"
 import { linkHref } from "@/lib/link-href"
@@ -36,6 +37,8 @@ export interface ProfileData {
   Mode_Confidentiel?: string
   Services_JSON: string
   Paiements_JSON?: string
+  // "OUI" : prise de rendez-vous ouverte (admin) et horaires renseignes
+  Rdv_Actif?: string
   Couleur_Theme: string
   Cacher_Marque: string
   error?: string
@@ -442,6 +445,14 @@ END:VCARD`
               >
                 <Wallet className="w-5 h-5" /> Payer
               </Link>
+            )}
+
+            {profile.Rdv_Actif === "OUI" && (
+              <RdvBooking
+                username={username}
+                accentColor={accentColor}
+                prenom={profile.Nom_Complet?.split(" ")[0] || "Votre contact"}
+              />
             )}
 
             {/* Social Links */}

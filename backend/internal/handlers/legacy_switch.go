@@ -54,6 +54,10 @@ func (d *Deps) runLegacyAction(ctx context.Context, action string, payload map[s
 		return d.legacySaveStoreOrder(ctx, payload)
 	case "contactSupport":
 		return d.legacyContactSupport(ctx, payload, user)
+	case "getRdvSlots":
+		return d.legacyGetRdvSlots(ctx, payload)
+	case "bookRdv":
+		return d.legacyBookRdv(ctx, payload)
 	}
 
 	// Every action below requires an authenticated user.
@@ -64,6 +68,14 @@ func (d *Deps) runLegacyAction(ctx context.Context, action string, payload map[s
 	switch action {
 	case "changePassword":
 		return d.legacyChangePassword(ctx, payload, user)
+	case "getRdvConfig":
+		return d.legacyGetRdvConfig(ctx, user)
+	case "saveRdvConfig":
+		return d.legacySaveRdvConfig(ctx, payload, user)
+	case "listRdv":
+		return d.legacyListRdv(ctx, payload, user)
+	case "updateRdvStatus":
+		return d.legacyUpdateRdvStatus(ctx, payload, user)
 	case "getDashboardData":
 		return d.legacyGetDashboardData(ctx, user)
 	case "saveProfile":
