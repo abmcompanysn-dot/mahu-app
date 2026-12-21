@@ -533,6 +533,13 @@ func invalidateUserProfiles(ctx context.Context, user *models.User) {
 			_ = db.InvalidateCache(ctx, profileCacheKey(slug))
 		}
 	}
+	// profils supplementaires du meme compte (multi-profils)
+	var extras []models.ExtraProfile
+	if cur, err := db.Collection(models.ExtraProfilesCollection).Find(ctx, bson.M{"userId": user.ID}); err == nil && cur.All(ctx, &extras) == nil {
+		for _, ep := range extras {
+			_ = db.InvalidateCache(ctx, profileCacheKey(ep.Slug))
+		}
+	}
 }
 
 // rdvActifPourProfil : valeur de Rdv_Actif dans les donnees du profil public.

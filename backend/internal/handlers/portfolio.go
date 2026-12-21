@@ -172,6 +172,9 @@ func (d *Deps) legacyGetPortfolioPublic(ctx context.Context, slug string) (map[s
 	}}).Decode(&user); err != nil {
 		return map[string]any{"error": "Portfolio introuvable."}, nil
 	}
+	if profileHidden(&user) {
+		return map[string]any{"error": "Portfolio introuvable."}, nil
+	}
 	p, err := findPortfolio(ctx, user.ID)
 	if err != nil {
 		return nil, err

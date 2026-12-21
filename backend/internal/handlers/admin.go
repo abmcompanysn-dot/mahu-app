@@ -514,15 +514,18 @@ func (d *Deps) SetUserDisabled(w http.ResponseWriter, r *http.Request, userIDHex
 	if req.Disabled {
 		set["sessionsValidAfter"] = models.RevokeSessionsNow() // deconnecte tout de suite
 	}
-	res, err := db.Collection(models.UsersCollection).UpdateOne(ctx, bson.M{"_id": userID}, bson.M{"$set": set})
+	var user models.User
+	err = db.Collection(models.UsersCollection).FindOneAndUpdate(ctx, bson.M{"_id": userID}, bson.M{"$set": set}).Decode(&user)
+	if err == mongo.ErrNoDocuments {
+		httpx.WriteError(w, http.StatusNotFound, "Utilisateur introuvable")
+		return
+	}
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, "Erreur serveur")
 		return
 	}
-	if res.MatchedCount == 0 {
-		httpx.WriteError(w, http.StatusNotFound, "Utilisateur introuvable")
-		return
-	}
+	// le profil public disparait (ou revient) tout de suite, sans attendre le cache
+	invalidateUserProfiles(ctx, &user)
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"success": true})
 }

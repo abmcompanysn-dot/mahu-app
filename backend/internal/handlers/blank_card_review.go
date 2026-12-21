@@ -45,6 +45,12 @@ func blankCardHidden(u *models.User) bool {
 	return u.BlankCardApproval == blankCardRefused || u.BlankCardApproval == blankCardExpired
 }
 
+// profileHidden : aucun profil public (carte, paiement, portfolio) pour un
+// compte bloque par l'admin ni pour une activation refusee ou expiree.
+func profileHidden(u *models.User) bool {
+	return u.Disabled || blankCardHidden(u)
+}
+
 // requestBlankCardReview marks the new account as waiting and emails the
 // approver. Called right after legacyActivateBlankCard created it.
 func (d *Deps) requestBlankCardReview(ctx context.Context, user *models.User, details [][2]string) error {

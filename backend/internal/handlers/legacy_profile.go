@@ -254,14 +254,14 @@ func (d *Deps) legacyGetProfileData(ctx context.Context, profileURL string) (map
 		if ep == nil || owner == nil {
 			return map[string]any{"error": "Profil non trouve."}, nil
 		}
-		if blankCardHidden(owner) {
+		if profileHidden(owner) {
 			return map[string]any{"error": "Profil desactive."}, nil
 		}
 		data := extraProfilePublicData(owner, ep)
 		_ = db.SetCache(ctx, profileCacheKey(profileURL), data, profileCacheSeconds)
 		return publicProfileView(data), nil
 	}
-	if blankCardHidden(&user) {
+	if profileHidden(&user) {
 		return map[string]any{"error": "Profil desactive."}, nil
 	}
 
