@@ -10,11 +10,11 @@ const SERVICE_API_KEY = process.env.BACKEND_API_KEY || ""
 // L'adresse du QR suffit pour lire la page : pas de referencement, et le titre
 // (visible dans un apercu WhatsApp ou l'historique) ne dit rien du message.
 export const metadata: Metadata = {
-  title: "Une lettre vous attend | MAHU PRINT",
+  title: "Une lettre vous attend | MAHU Émotion+",
   description: "Scannez, lisez, répondez.",
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
-  openGraph: { title: "Une lettre vous attend", description: "Scannez, lisez, répondez.", siteName: "MAHU PRINT" },
+  openGraph: { title: "Une lettre vous attend", description: "Scannez, lisez, répondez.", siteName: "MAHU Émotion+" },
 }
 
 // null = page inconnue ou en pause ; une panne du serveur passe par error.tsx.
@@ -27,7 +27,7 @@ const getPage = cache(async (code: string): Promise<PrintPage | null> => {
     signal: AbortSignal.timeout(8000),
   })
   if (response.status === 404) return null
-  if (!response.ok) throw new Error(`MAHU PRINT : le serveur a repondu ${response.status}`)
+  if (!response.ok) throw new Error(`MAHU Emotion+ : le serveur a repondu ${response.status}`)
   return (await response.json()) as PrintPage
 })
 

@@ -29,8 +29,10 @@ const MYFOCUS_PATHS: Record<string, string> = { "/": "/myfocus", "/confidentiali
 // robotique.mahu.cards : site MAHU Robotique System (app/robotique).
 const ROBOTIQUE_HOST = "robotique.mahu.cards"
 
-// print.mahu.cards : site MAHU PRINT (app/print).
-const PRINT_HOST = "print.mahu.cards"
+// emotion.mahu.cards : site MAHU Emotion+ (app/emotion). print.mahu.cards est
+// son ancienne adresse (cartes de visite, QR et liens deja partages) : elle
+// continue de marcher et montre le meme site.
+const EMOTION_HOSTS = ["emotion.mahu.cards", "print.mahu.cards"]
 
 // Robots d'IA (entrainement, resume, agents) : refuses sur tout le site.
 // Les moteurs de recherche (Googlebot, Bingbot) et les apercus de liens
@@ -53,6 +55,12 @@ export function proxy(request: NextRequest) {
 
   const hostname = (request.headers.get("host") || request.nextUrl.hostname).split(":")[0]
   const { pathname } = request.nextUrl
+
+  // MAHU PRINT est devenu MAHU Emotion+ : /print mene a /emotion, sur le meme domaine.
+  if (pathname === "/print" || pathname === "/print/") {
+    const base = isDevHost(hostname) ? request.url : `https://${hostname}`
+    return NextResponse.redirect(new URL("/emotion" + request.nextUrl.search, base), 308)
+  }
 
   // En local (npm run dev), pas de sous-domaine dedie disponible : /admin
   // reste accessible normalement pour pouvoir developper/tester.
@@ -82,7 +90,7 @@ export function proxy(request: NextRequest) {
   // Profils publics et cartes : une seule adresse officielle (call.mahu.cards,
   // voir lib/site.ts). Un lien ouvert sur un autre domaine Mahu y est
   // redirige, pour que tous les liens partages et QR restent identiques.
-  // /pay/ = page de paiement de la carte MAHU PAYME, /m/ = page d'un gadget MAHU PRINT.
+  // /pay/ = page de paiement de la carte MAHU PAYME, /m/ = page d'un objet MAHU Emotion+.
   const isPublicCardPath = ["/p/", "/c/", "/pay/", "/m/"].some((prefix) => pathname.startsWith(prefix))
   if (isPublicCardPath && hostname !== PUBLIC_PROFILE_HOST && hostname.endsWith("mahu.cards")) {
     const target = new URL(pathname + request.nextUrl.search, PUBLIC_PROFILE_URL)
@@ -105,8 +113,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/robotique", `https://${ROBOTIQUE_HOST}`))
   }
 
-  if (hostname === PRINT_HOST && pathname === "/") {
-    return NextResponse.redirect(new URL("/print", `https://${PRINT_HOST}`))
+  if (EMOTION_HOSTS.includes(hostname) && pathname === "/") {
+    return NextResponse.redirect(new URL("/emotion", `https://${hostname}`))
   }
 
   if (hostname === CLOUD_HOST && pathname === "/") {

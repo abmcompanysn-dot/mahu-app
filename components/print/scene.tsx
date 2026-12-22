@@ -1,29 +1,32 @@
 "use client"
 
-// Scene 3D de la boutique : le mug, le jeu de cartes et le jeu de dames cote a
-// cote, sur un carrousel. On fait tourner l'objet avec le doigt ou la souris.
+// Scene 3D de la boutique : le tableau, le mug, le jeu de cartes, le jeu de
+// dames et le ludo cote a cote, sur un carrousel. On fait tourner l'objet avec le doigt ou la souris.
 // Tout est construit en code (aucun modele a telecharger).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber"
 import * as THREE from "three"
-import type { PrintProduct } from "@/lib/print"
-import { BOARD_SIZE, CARD_SIZE, MUG_SIZE, PAWN_SIZE, drawBoard, drawCard, drawCardBack, drawMug, drawPawn, loadArt, type Persos } from "./art"
+import type { PrintItem, PrintProduct } from "@/lib/print"
+import { BOARD_SIZE, CARD_SIZE, LUDO_SIZE, MUG_SIZE, PAWN_SIZE, TABLEAU_SIZE, drawBoard, drawCard, drawCardBack, drawDie, drawLudo, drawMug, drawPawn, drawTableau, loadArt, type Persos } from "./art"
 import type { Photo } from "./photo"
-import { CAMPS, CARDS, type Names, type Photos, type SlotId } from "./stages"
+import { CAMPS, CARDS, LUDO_CAMPS, LUDO_HOME, PIONS, TABLEAU_TITLE, pionPhoto, pionSlots, type CampId, type Names, type Photos, type SlotId, type TableauKind } from "./stages"
 
 const PI = Math.PI
 const TAU = PI * 2
-const PRODUCTS: PrintProduct[] = ["mug", "cartes", "dames"]
+const PRODUCTS: PrintProduct[] = ["tableau", "mug", "cartes", "dames", "ludo"]
 /** Place (largeur, hauteur) que chaque objet occupe, pour remplir tout ecran. */
-const NEED: Record<PrintProduct, [number, number]> = { mug: [4.5, 3.9], cartes: [5.2, 4.3], dames: [8.5, 6.9] }
+const NEED: Record<PrintProduct, [number, number]> = { tableau: [4.7, 3.7], mug: [4.5, 3.9], cartes: [5.2, 4.3], dames: [8.5, 6.9], ludo: [8.2, 6.9] }
+const NEED_DUO: [number, number] = [7, 4.3]
 
 export interface SceneProps {
   product: PrintProduct
   photos: Photos
   names: Names
   phrase: string
-  /** Couleur du QR code, ou rien si le mug est simple. */
-  qr: string | null
+  /** La variante choisie de chaque produit (mug simple ou avec QR, tableau d'amour...). */
+  items: Record<PrintProduct, PrintItem>
+  /** Couleur du QR code, pour les objets qui en ont un. */
+  qrColor: string
   active: SlotId
   ink: string
   font: string
@@ -195,7 +198,8 @@ function Cartes({ ctx, live }: { ctx: Ctx; live: boolean }) {
   const clock = useThree((s) => s.clock)
   const deal = useRef(0)
   const turn = useRef<THREE.Group>(null)
-  const back = useTexture(CARD_SIZE, drawCardBack, [])
+  const qr = ctx.items.cartes === "cartesqr" ? ctx.qrColor : null
+  const back = useTexture(CARD_SIZE, (g) => drawCardBack(g, qr), [qr])
   const edge = useTexture([8, 128], (g) => {
     g.fillStyle = "#fff"
     g.fillRect(0, 0, 8, 128)
@@ -238,9 +242,41 @@ function pawnBody(h: number) {
   return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 48)
 }
 
-interface Wave { t0: number; x: number; z: number; flip: "camp1" | "camp2" | null }
+interface Wave { t0: number; x: number; z: number; flip: CampId | null }
 
-function Camp({ camp, list, map, body, wave, onTap }: { camp: "camp1" | "camp2"; list: { x: number; z: number }[]; map: THREE.Texture; body: THREE.BufferGeometry; wave: RefObject<Wave>; onTap: (x: number, z: number) => void }) {
+/** Les quatre textures d'un camp : une par photo de pion (les pions se les partagent). */
+function usePionMaps(camp: CampId, ctx: Ctx, size: number, name: string): THREE.Texture[] {
+  const { photos, persos, font } = ctx
+  const draw = (k: number) => (g: CanvasRenderingContext2D) => drawPawn(g, camp, pionPhoto(photos, camp, k), name, persos, font)
+  const deps = (k: number) => [pionPhoto(photos, camp, k), name, persos]
+  const dim = [size, size] as const
+  return [useTexture(dim, draw(0), deps(0)), useTexture(dim, draw(1), deps(1)), useTexture(dim, draw(2), deps(2)), useTexture(dim, draw(3), deps(3))]
+}
+
+/** Appelle `then` quand une des photos d'un camp change, pas au premier affichage. */
+function useCampChange(photos: Photos, camp: CampId, then: () => void) {
+  const key = pionSlots(camp).map((id) => photos[id]?.src ?? "").join("|")
+  const last = useRef(key)
+  useEffect(() => {
+    if (last.current === key) return
+    last.current = key
+    then()
+  })
+}
+
+/** Un camp de pions : chaque groupe de pions porte sa photo (pion i -> photo i % 4). */
+function CampSet({ camp, list, maps, body, wave, scale, onTap }: { camp: CampId; list: { x: number; z: number }[]; maps: THREE.Texture[]; body: THREE.BufferGeometry; wave: RefObject<Wave>; scale: number; onTap: (x: number, z: number, n: number) => void }) {
+  const groups = useMemo(() => maps.map((_, k) => list.map((p, i) => ({ ...p, i })).filter(({ i }) => i % PIONS === k)), [list, maps])
+  return (
+    <>
+      {groups.map((g, k) => g.length > 0 && (
+        <Camp key={k} camp={camp} list={g} map={maps[k]} body={body} wave={wave} scale={scale} onTap={(x, z, j) => onTap(x, z, g[j].i)} />
+      ))}
+    </>
+  )
+}
+
+function Camp({ camp, list, map, body, wave, scale, onTap }: { camp: CampId; list: { x: number; z: number }[]; map: THREE.Texture; body: THREE.BufferGeometry; wave: RefObject<Wave>; scale: number; onTap: (x: number, z: number, i: number) => void }) {
   const bodies = useRef<THREE.InstancedMesh>(null)
   const tops = useRef<THREE.InstancedMesh>(null)
   const o = useMemo(() => new THREE.Object3D(), [])
@@ -258,7 +294,7 @@ function Camp({ camp, list, map, body, wave, onTap }: { camp: "camp1" | "camp2";
       const ease = t * t * (3 - 2 * t)
       o.position.set(p.x, up * (w.flip === camp ? 1 : 0.5), p.z)
       o.rotation.set(w.flip === camp ? ease * TAU : 0, 0, 0)
-      o.scale.setScalar(0.232)
+      o.scale.setScalar(scale)
       o.updateMatrix()
       bodies.current!.setMatrixAt(i, o.matrix)
       tops.current!.setMatrixAt(i, o.matrix)
@@ -269,7 +305,7 @@ function Camp({ camp, list, map, body, wave, onTap }: { camp: "camp1" | "camp2";
   const tap = (e: ThreeEvent<MouseEvent>) => {
     if (!isTap(e) || e.instanceId === undefined) return
     e.stopPropagation()
-    onTap(list[e.instanceId].x, list[e.instanceId].z)
+    onTap(list[e.instanceId].x, list[e.instanceId].z, e.instanceId)
   }
   return (
     <>
@@ -284,7 +320,7 @@ function Camp({ camp, list, map, body, wave, onTap }: { camp: "camp1" | "camp2";
 }
 
 /** Grand pion debout, face a la personne : on reconnait tout de suite le visage. */
-function BigPawn({ camp, at, size, map, body, ctx, live, delay }: { camp: "camp1" | "camp2"; at: [number, number, number]; size: number; map: THREE.Texture; body: THREE.BufferGeometry; ctx: Ctx; live: boolean; delay: number }) {
+function BigPawn({ camp, at, size, map, body, ctx, live, delay }: { camp: CampId; at: [number, number, number]; size: number; map: THREE.Texture; body: THREE.BufferGeometry; ctx: Ctx; live: boolean; delay: number }) {
   const ref = useRef<THREE.Group>(null)
   const m = useRef({ s: axis(0), spin: axis(-TAU), z: axis(0) })
   const start = useRef(0)
@@ -336,9 +372,9 @@ function Dames({ ctx, live }: { ctx: Ctx; live: boolean }) {
   const clock = useThree((s) => s.clock)
   const turn = useRef<THREE.Group>(null)
   const wave = useRef<Wave>({ t0: -10, x: 0, z: 0, flip: null })
-  const { photos, names, persos, font } = ctx
-  const map1 = useTexture([PAWN_SIZE, PAWN_SIZE], (g) => drawPawn(g, "camp1", photos.camp1, names.camp1, persos, font), [photos.camp1, names.camp1, persos])
-  const map2 = useTexture([PAWN_SIZE, PAWN_SIZE], (g) => drawPawn(g, "camp2", photos.camp2, names.camp2, persos, font), [photos.camp2, names.camp2, persos])
+  const { photos, names, persos } = ctx
+  const maps1 = usePionMaps("camp1", ctx, PAWN_SIZE, names.camp1)
+  const maps2 = usePionMaps("camp2", ctx, PAWN_SIZE, names.camp2)
   const top = useTexture([BOARD_SIZE, BOARD_SIZE], (g) => drawBoard(g, photos.damier, persos), [photos.damier, persos])
   const small = useMemo(() => pawnBody(0.56), [])
   const big = useMemo(() => pawnBody(0.42), [])
@@ -347,8 +383,8 @@ function Dames({ ctx, live }: { ctx: Ctx; live: boolean }) {
     if (!ctx.still) wave.current = { t0: clock.getElapsedTime(), x, z, flip }
   }
   useEffect(() => { if (live) { const id = setTimeout(() => hop(-2.6, 2.6), 650); return () => clearTimeout(id) } }, [live]) // eslint-disable-line react-hooks/exhaustive-deps
-  usePhotoChange(photos.camp1, () => hop(0, 2.6, "camp1"))
-  usePhotoChange(photos.camp2, () => hop(0, -2.6, "camp2"))
+  useCampChange(photos, "camp1", () => hop(0, 2.6, "camp1"))
+  useCampChange(photos, "camp2", () => hop(0, -2.6, "camp2"))
   useFrame(() => { if (turn.current) turn.current.rotation.y = -0.32 + ctx.spin.current.a })
   return (
     <group>
@@ -362,12 +398,12 @@ function Dames({ ctx, live }: { ctx: Ctx; live: boolean }) {
             <meshPhysicalMaterial map={top} roughness={0.7} specularIntensity={0.3} envMapIntensity={0.3} />
           </mesh>
           {PAWNS.map(({ camp, list }) => (
-            <Camp key={camp} camp={camp} list={list} map={camp === "camp1" ? map1 : map2} body={small} wave={wave} onTap={(x, z) => { hop(x, z); ctx.onPick(camp) }} />
+            <CampSet key={camp} camp={camp} list={list} maps={camp === "camp1" ? maps1 : maps2} body={small} wave={wave} scale={0.232} onTap={(x, z, i) => { hop(x, z); ctx.onPick(pionSlots(camp)[i % PIONS]) }} />
           ))}
         </group>
       </group>
-      <BigPawn camp="camp2" at={[-2.5, 1.0, 1.4]} size={0.9} map={map2} body={big} ctx={ctx} live={live} delay={0.45} />
-      <BigPawn camp="camp1" at={[-1.7, -1.3, 2.3]} size={1.1} map={map1} body={big} ctx={ctx} live={live} delay={0.3} />
+      <BigPawn camp="camp2" at={[-2.5, 1.0, 1.4]} size={0.9} map={maps2[0]} body={big} ctx={ctx} live={live} delay={0.45} />
+      <BigPawn camp="camp1" at={[-1.7, -1.3, 2.3]} size={1.1} map={maps1[0]} body={big} ctx={ctx} live={live} delay={0.3} />
       <Ground y={-3.05} />
     </group>
   )
@@ -380,7 +416,8 @@ const ARC = (MUG_SIZE[0] / MUG_SIZE[1]) * (2.3 / 1.056)
 function Mug({ ctx, live }: { ctx: Ctx; live: boolean }) {
   const ref = useRef<THREE.Group>(null)
   const m = useRef({ spin: axis(-TAU), y: axis(0) })
-  const map = useTexture(MUG_SIZE, (g) => drawMug(g, ctx.photos.mug, ctx.phrase, ctx.qr, ctx.persos, ctx.font), [ctx.photos.mug, ctx.phrase, ctx.qr, ctx.persos])
+  const qr = ctx.items.mug === "mugqr" ? ctx.qrColor : null
+  const map = useTexture(MUG_SIZE, (g) => drawMug(g, ctx.photos.mug, ctx.phrase, qr, ctx.persos, ctx.font), [ctx.photos.mug, ctx.phrase, qr, ctx.persos])
   const body = useMemo(() => {
     const pts: [number, number][] = [[0, -1.24], [0.9, -1.24], [0.92, -1.27], [0.98, -1.27], [1.03, -1.22], [1.05, -1.14], [1.05, 1.19], [1.044, 1.23], [1.025, 1.255], [1, 1.264], [0.975, 1.255], [0.957, 1.23], [0.95, 1.19], [0.95, -0.98], [0.9, -1.06], [0, -1.08]]
     return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 96)
@@ -390,12 +427,12 @@ function Mug({ ctx, live }: { ctx: Ctx; live: boolean }) {
     return new THREE.TubeGeometry(path, 64, 0.125, 20).scale(1, 1, 1.25)
   }, [])
   useLayoutEffect(() => { if (live && !ctx.still) m.current.spin = axis(-TAU) }, [live, ctx.still])
-  const hadQr = useRef(!!ctx.qr)
+  const hadQr = useRef(!!qr)
   useEffect(() => {
-    if (hadQr.current === !!ctx.qr) return
-    hadQr.current = !!ctx.qr
+    if (hadQr.current === !!qr) return
+    hadQr.current = !!qr
     if (!ctx.still) m.current.spin.x -= TAU
-  }, [ctx.qr, ctx.still])
+  }, [qr, ctx.still])
   usePhotoChange(ctx.photos.mug, () => { if (!ctx.still) { m.current.spin.x -= TAU; m.current.y.v = 3.4 } })
   useFrame((st, raw) => {
     const dt = Math.min(raw, 1 / 30)
@@ -425,6 +462,231 @@ function Mug({ ctx, live }: { ctx: Ctx; live: boolean }) {
         </mesh>
       </group>
       <Ground y={-1.36} />
+    </group>
+  )
+}
+
+/* ----------------------------------------------------------------- tableau */
+
+const PW = 3
+const PH = 2
+const BORDER = 0.17
+const DEPTH = 0.16
+
+/** Moulure du cadre : un rectangle creuse, aux aretes arrondies. */
+function frameGeometry() {
+  const X = PW / 2 + BORDER
+  const Y = PH / 2 + BORDER
+  const sh = new THREE.Shape()
+  sh.moveTo(-X, -Y).lineTo(X, -Y).lineTo(X, Y).lineTo(-X, Y).lineTo(-X, -Y)
+  const hole = new THREE.Path()
+  hole.moveTo(-PW / 2, -PH / 2).lineTo(-PW / 2, PH / 2).lineTo(PW / 2, PH / 2).lineTo(PW / 2, -PH / 2).lineTo(-PW / 2, -PH / 2)
+  sh.holes.push(hole)
+  return new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.035, bevelSegments: 3 }).translate(0, 0, -DEPTH / 2)
+}
+
+function heartGeometry() {
+  const h = new THREE.Shape()
+  h.moveTo(5, 5)
+  h.bezierCurveTo(5, 5, 4, 0, 0, 0)
+  h.bezierCurveTo(-6, 0, -6, 7, -6, 7)
+  h.bezierCurveTo(-6, 11, -3, 15.4, 5, 19)
+  h.bezierCurveTo(12, 15.4, 16, 11, 16, 7)
+  h.bezierCurveTo(16, 7, 16, 0, 10, 0)
+  h.bezierCurveTo(7, 0, 5, 5, 5, 5)
+  return new THREE.ExtrudeGeometry(h, { depth: 3, bevelEnabled: true, bevelSize: 1.2, bevelThickness: 1.2, bevelSegments: 5, curveSegments: 24 })
+    .translate(-5, -10, -1.5).rotateZ(PI).scale(0.05, 0.05, 0.05)
+}
+
+function Frame({ id, kind, ctx, live, at, turn, size, delay, geo }: { id: "tableau" | "tableau2"; kind: TableauKind; ctx: Ctx; live: boolean; at: [number, number, number]; turn: number; size: number; delay: number; geo: THREE.BufferGeometry }) {
+  const ref = useRef<THREE.Group>(null)
+  const m = useRef({ spin: axis(-TAU), s: axis(0.001) })
+  const start = useRef(0)
+  const clock = useThree((s) => s.clock)
+  const photo = ctx.photos[id]
+  const title = ctx.names[id].trim() || TABLEAU_TITLE[kind][id === "tableau" ? 0 : 1]
+  const map = useTexture(TABLEAU_SIZE, (g) => drawTableau(g, id, kind, photo, title, ctx.qrColor, ctx.persos, ctx.font), [photo, title, kind, ctx.qrColor, ctx.persos])
+  useLayoutEffect(() => {
+    if (!live) return
+    start.current = clock.getElapsedTime()
+    if (!ctx.still) m.current = { spin: axis(-TAU * 0.5), s: axis(0.6) }
+  }, [live, clock, ctx.still])
+  usePhotoChange(photo, () => { if (!ctx.still) m.current.spin.x -= TAU })
+  useFrame((st, raw) => {
+    const dt = Math.min(raw, 1 / 30)
+    const t = st.clock.elapsedTime
+    const s = m.current
+    const on = ctx.active === id && kind === "duo"
+    if (ctx.still) Object.assign(s, { spin: axis(0), s: axis(1) })
+    else if (t - start.current > delay) {
+      spring(s.spin, Math.sin(t * 0.55 + delay * 7) * 0.12, dt, 26, 7.5)
+      spring(s.s, on ? 1.06 : 1, dt, 90, 11)
+    }
+    const g = ref.current
+    if (!g) return
+    g.position.set(at[0], at[1] + (ctx.still ? 0 : Math.sin(t * 1.05 + delay * 9) * 0.05), at[2] + (on ? 0.25 : 0))
+    g.rotation.set(-0.04, turn + s.spin.x + ctx.spin.current.a, 0)
+    g.scale.setScalar(Math.max(0.001, s.s.x) * size)
+  })
+  return (
+    <group ref={ref} onClick={(e) => { if (isTap(e)) { e.stopPropagation(); if (!ctx.still) m.current.spin.x -= TAU; ctx.onPick(id) } }} {...hand}>
+      <mesh geometry={geo} castShadow receiveShadow>
+        <meshPhysicalMaterial color="#2a1b12" roughness={0.42} clearcoat={0.5} clearcoatRoughness={0.3} envMapIntensity={0.6} />
+      </mesh>
+      <mesh position-z={-DEPTH / 2 + 0.03} receiveShadow>
+        <planeGeometry args={[PW, PH]} />
+        <meshPhysicalMaterial map={map} roughness={0.5} specularIntensity={0.35} clearcoat={0.25} clearcoatRoughness={0.2} envMapIntensity={0.35} />
+      </mesh>
+      <mesh position-z={-DEPTH / 2 - 0.02}>
+        <boxGeometry args={[PW + BORDER * 2, PH + BORDER * 2, 0.02]} />
+        <meshStandardMaterial color="#1a120c" roughness={0.9} />
+      </mesh>
+    </group>
+  )
+}
+
+function Heart({ ctx, geo }: { ctx: Ctx; geo: THREE.BufferGeometry }) {
+  const ref = useRef<THREE.Mesh>(null)
+  useFrame((st) => {
+    const t = st.clock.elapsedTime
+    if (!ref.current) return
+    const beat = ctx.still ? 1 : 1 + Math.max(0, Math.sin(t * 5.2)) ** 6 * 0.16
+    ref.current.scale.setScalar(beat)
+    ref.current.rotation.y = ctx.still ? 0 : Math.sin(t * 0.8) * 0.35 + ctx.spin.current.a
+  })
+  return (
+    <mesh ref={ref} geometry={geo} position={[0, 1.42, 0.3]} castShadow>
+      <meshPhysicalMaterial color="#d3062f" roughness={0.28} clearcoat={1} clearcoatRoughness={0.1} envMapIntensity={0.8} />
+    </mesh>
+  )
+}
+
+function Tableaux({ ctx, live }: { ctx: Ctx; live: boolean }) {
+  const kind = ctx.items.tableau as TableauKind
+  const geo = useMemo(frameGeometry, [])
+  const heart = useMemo(heartGeometry, [])
+  if (kind !== "duo") {
+    return (
+      <group position-y={0.15}>
+        <Frame key={kind} id="tableau" kind={kind} ctx={ctx} live={live} at={[0, 0, 0]} turn={0} size={1} delay={0.1} geo={geo} />
+        <Ground y={-1.7} />
+      </group>
+    )
+  }
+  return (
+    <group position-y={-0.05}>
+      <Frame id="tableau" kind={kind} ctx={ctx} live={live} at={[-1.72, 0, 0]} turn={0.24} size={0.8} delay={0.1} geo={geo} />
+      <Frame id="tableau2" kind={kind} ctx={ctx} live={live} at={[1.72, 0, 0]} turn={-0.24} size={0.8} delay={0.3} geo={geo} />
+      <Heart ctx={ctx} geo={heart} />
+      <Ground y={-1.55} />
+    </group>
+  )
+}
+
+/* -------------------------------------------------------------------- ludo */
+
+const LUDO_W = 5.4
+const LCELL = LUDO_W / 15
+const LUDO_PAWNS = LUDO_CAMPS.map(({ id, col, row }) => ({
+  camp: id,
+  center: { x: ((col + 3) / 15 - 0.5) * LUDO_W, z: ((row + 3) / 15 - 0.5) * LUDO_W },
+  list: LUDO_HOME.map(([x, y]) => ({ x: ((col + x) / 15 - 0.5) * LUDO_W, z: ((row + y) / 15 - 0.5) * LUDO_W })),
+}))
+
+function LudoCamp({ camp, list, body, wave, ctx, onTap }: { camp: CampId; list: { x: number; z: number }[]; body: THREE.BufferGeometry; wave: RefObject<Wave>; ctx: Ctx; onTap: (x: number, z: number, i: number) => void }) {
+  const maps = usePionMaps(camp, ctx, 256, "")
+  return <CampSet camp={camp} list={list} maps={maps} body={body} wave={wave} scale={LCELL * 0.74} onTap={onTap} />
+}
+
+function Die({ ctx }: { ctx: Ctx }) {
+  const ref = useRef<THREE.Group>(null)
+  // Un peu tourne au repos : on voit trois faces. Chaque lancer ajoute des quarts de tour.
+  const target = useRef({ x: 0.5, z: 0.4 })
+  const m = useRef({ x: axis(0.5), z: axis(0.4), y: axis(0) })
+  const dim = [128, 128] as const
+  // Ordre des faces d'une boite : +x, -x, +y, -y, +z, -z (les faces opposees font 7).
+  const faces = [
+    useTexture(dim, (g) => drawDie(g, 3), []),
+    useTexture(dim, (g) => drawDie(g, 4), []),
+    useTexture(dim, (g) => drawDie(g, 1), []),
+    useTexture(dim, (g) => drawDie(g, 6), []),
+    useTexture(dim, (g) => drawDie(g, 2), []),
+    useTexture(dim, (g) => drawDie(g, 5), []),
+  ]
+  const roll = () => {
+    if (ctx.still) return
+    const quarters = () => TAU + (1 + Math.floor(Math.random() * 3)) * (PI / 2)
+    target.current = { x: target.current.x + quarters(), z: target.current.z + quarters() }
+    m.current.y.v = 6
+  }
+  useFrame((_, raw) => {
+    const dt = Math.min(raw, 1 / 30)
+    const s = m.current
+    if (ctx.still) Object.assign(s, { x: axis(target.current.x), z: axis(target.current.z), y: axis(0) })
+    else {
+      spring(s.x, target.current.x, dt, 40, 9)
+      spring(s.z, target.current.z, dt, 40, 9)
+      s.y.v -= 30 * dt
+      s.y.x = Math.max(0, s.y.x + s.y.v * dt)
+      if (s.y.x === 0) s.y.v = 0
+    }
+    if (!ref.current) return
+    ref.current.position.y = s.y.x
+    ref.current.rotation.set(s.x.x, ctx.spin.current.a * 0.5, s.z.x)
+  })
+  return (
+    <group position={[-3.1, -1.95, 1.9]}>
+      <group ref={ref} onClick={(e) => { if (isTap(e)) { e.stopPropagation(); roll() } }} {...hand}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.66, 0.66, 0.66]} />
+          {faces.map((map, i) => <meshPhysicalMaterial key={i} attach={`material-${i}`} map={map} roughness={0.3} clearcoat={0.8} envMapIntensity={0.5} />)}
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+function Ludo({ ctx, live }: { ctx: Ctx; live: boolean }) {
+  const clock = useThree((s) => s.clock)
+  const turn = useRef<THREE.Group>(null)
+  const wave = useRef<Wave>({ t0: -10, x: 0, z: 0, flip: null })
+  const { photos, names, font } = ctx
+  const top = useTexture([LUDO_SIZE, LUDO_SIZE], (g) => drawLudo(g, names, font), [names.rouge, names.vert, names.jaune, names.bleu])
+  const small = useMemo(() => pawnBody(0.56), [])
+  const board = useMemo(() => slab(LUDO_W + 0.56, LUDO_W + 0.56, 0.16, 0.28, 0.04), [])
+  const hop = (x: number, z: number, flip: Wave["flip"] = null) => {
+    if (!ctx.still) wave.current = { t0: clock.getElapsedTime(), x, z, flip }
+  }
+  useEffect(() => { if (live) { const id = setTimeout(() => hop(0, 0), 650); return () => clearTimeout(id) } }, [live]) // eslint-disable-line react-hooks/exhaustive-deps
+  useCampChange(photos, "rouge", () => hop(LUDO_PAWNS[0].center.x, LUDO_PAWNS[0].center.z, "rouge"))
+  useCampChange(photos, "vert", () => hop(LUDO_PAWNS[1].center.x, LUDO_PAWNS[1].center.z, "vert"))
+  useCampChange(photos, "jaune", () => hop(LUDO_PAWNS[2].center.x, LUDO_PAWNS[2].center.z, "jaune"))
+  useCampChange(photos, "bleu", () => hop(LUDO_PAWNS[3].center.x, LUDO_PAWNS[3].center.z, "bleu"))
+  useFrame(() => { if (turn.current) turn.current.rotation.y = 0.18 + ctx.spin.current.a })
+  return (
+    <group>
+      <group position={[0.35, 0.45, -0.7]} rotation-x={0.8}>
+        <group ref={turn}>
+          <mesh geometry={board} castShadow receiveShadow>
+            <meshPhysicalMaterial color="#0c0e12" roughness={0.6} specularIntensity={0.5} envMapIntensity={0.3} />
+          </mesh>
+          <mesh rotation-x={-PI / 2} position-y={0.004} receiveShadow onClick={(e) => {
+            if (!isTap(e)) return
+            const p = e.eventObject.worldToLocal(e.point.clone())
+            hop(p.x, -p.y)
+            const camp = LUDO_PAWNS.find(({ center }) => Math.abs(center.x - p.x) < LCELL * 3 && Math.abs(center.z + p.y) < LCELL * 3)
+            if (camp) ctx.onPick(camp.camp)
+          }}>
+            <planeGeometry args={[LUDO_W, LUDO_W]} />
+            <meshPhysicalMaterial map={top} roughness={0.7} specularIntensity={0.3} envMapIntensity={0.3} />
+          </mesh>
+          {LUDO_PAWNS.map(({ camp, list }) => (
+            <LudoCamp key={camp} camp={camp} list={list} body={small} wave={wave} ctx={ctx} onTap={(x, z, i) => { hop(x, z, camp); ctx.onPick(pionSlots(camp)[i]) }} />
+          ))}
+        </group>
+      </group>
+      <Die ctx={ctx} />
+      <Ground y={-2.28} />
     </group>
   )
 }
@@ -580,7 +842,7 @@ function World(props: SceneProps & { persos: Persos }) {
     const { width, height } = st.viewport
     rail.current?.children.forEach((g, i) => {
       const off = i - at.current
-      const [w, h] = NEED[PRODUCTS[i]]
+      const [w, h] = PRODUCTS[i] === "tableau" && props.items.tableau === "duo" ? NEED_DUO : NEED[PRODUCTS[i]]
       const k = Math.min(width / w, height / h)
       g.visible = Math.abs(off) < 0.97
       g.position.x = off * (width * 0.6 + w * k * 0.6)
@@ -595,9 +857,11 @@ function World(props: SceneProps & { persos: Persos }) {
     <>
       <Lights ink={props.ink} />
       <group ref={rail}>
+        <group><Tableaux ctx={ctx} live={product === "tableau"} /></group>
         <group><Mug ctx={ctx} live={product === "mug"} /></group>
         <group><Cartes ctx={ctx} live={product === "cartes"} /></group>
         <group><Dames ctx={ctx} live={product === "dames"} /></group>
+        <group><Ludo ctx={ctx} live={product === "ludo"} /></group>
       </group>
     </>
   )

@@ -55,6 +55,15 @@ type PrintGadget struct {
 
 	// EmailAvis recoit un avis (sans le contenu) a chaque reponse.
 	EmailAvis string `bson:"emailAvis,omitempty" json:"emailAvis"`
+
+	// MAHU Emotion+ : les personnes de l'objet s'ecrivent dans une conversation
+	// privee Yes.abmcy, ouverte par le QR. Membres = qui y a acces (les e-mails
+	// ne sortent jamais sur la page publique). YesGroupID est rempli quand la
+	// conversation existe ; YesRelie est le code de l'autre tableau d'un duo
+	// (deux tableaux, une seule conversation).
+	Membres    []PrintMembre `bson:"membres,omitempty" json:"membres"`
+	YesGroupID string        `bson:"yesGroupId,omitempty" json:"yesGroupId"`
+	YesRelie   string        `bson:"yesRelie,omitempty" json:"yesRelie"`
 	// SecretVersion change avec le code secret : les sessions ouvertes avec
 	// l'ancien code sont refusees.
 	SecretHash    string `bson:"secretHash,omitempty" json:"-"`
@@ -63,6 +72,14 @@ type PrintGadget struct {
 	CreatedBy string    `bson:"createdBy" json:"createdBy"`
 	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
 	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
+}
+
+// PrintMembre est une personne d'un tableau MAHU Emotion+ : son prenom (affiche
+// dans la conversation) et l'adresse e-mail avec laquelle elle se connecte a
+// Yes.abmcy.
+type PrintMembre struct {
+	Nom   string `bson:"nom" json:"nom"`
+	Email string `bson:"email" json:"email"`
 }
 
 // PrintReply est une reponse laissee depuis la page d'un gadget. Elle est

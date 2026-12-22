@@ -55,6 +55,14 @@ type Env struct {
 	// Site serving the feedback / unsubscribe pages linked from those emails.
 	PublicSiteURL string
 
+	// MAHU Emotion+ : le QR d'un tableau ouvre une conversation privee dans
+	// Yes.abmcy (meme cluster, namespace yes-abmcy). YesInternalURL est le port
+	// INTERNE de persistence ; YesEmotionToken la cle partagee avec lui
+	// (secret emotion-internal des deux cotes). Vides : fonction coupee (503).
+	YesInternalURL  string
+	YesEmotionToken string
+	YesAppURL       string
+
 	// Cloud PC ("l'ordinateur le plus fin au monde"): Linux desktops in the
 	// mahu-pc namespace, shown in the browser by Apache Guacamole.
 	GuacJSONSecret     string // 32 hex chars, shared with Guacamole (auth JSON)
@@ -235,6 +243,10 @@ func Load() (*Env, error) {
 		OutreachSMTPHost: getDefault("OUTREACH_SMTP_HOST", "mail.mahu.cards"),
 		OutreachSMTPPort: getDefault("OUTREACH_SMTP_PORT", "587"),
 		PublicSiteURL:    strings.TrimRight(getDefault("PUBLIC_SITE_URL", "https://call.mahu.cards"), "/"),
+
+		YesInternalURL:  strings.TrimRight(getDefault("YES_INTERNAL_URL", ""), "/"),
+		YesEmotionToken: getDefault("YES_EMOTION_TOKEN", ""),
+		YesAppURL:       strings.TrimRight(getDefault("YES_APP_URL", "https://yes.abmcy.com"), "/"),
 
 		GuacJSONSecret:     getDefault("GUAC_JSON_SECRET", ""),
 		GuacInternalURL:    strings.TrimRight(getDefault("GUAC_INTERNAL_URL", "http://guacamole.mahu-pc.svc.cluster.local:8080/ecran"), "/"),

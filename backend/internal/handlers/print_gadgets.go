@@ -48,8 +48,9 @@ const printAlphabet = "abcdefghjkmnpqrstuvwxyz23456789"
 var (
 	printCodeRe = regexp.MustCompile(`^[a-hjkmnp-z2-9]{12}$`)
 	printTypes  = map[string]string{
-		"mug": "mug", "jeu-cartes": "jeu de cartes", "jeu-dames": "jeu de dames", "tableau": "tableau", "carte": "carte", "tshirt": "t-shirt",
-		"affiche": "affiche", "porte-cles": "porte-clés", "autre": "cadeau",
+		"mug": "mug", "jeu-cartes": "jeu de cartes", "jeu-dames": "jeu de dames", "jeu-ludo": "jeu de ludo", "tableau": "tableau",
+		"tableau-amour": "tableau d'amour", "tableau-duo": "tableau duo", "tableau-union": "tableau d'union", "carte": "carte",
+		"tshirt": "t-shirt", "affiche": "affiche", "porte-cles": "porte-clés", "autre": "cadeau",
 	}
 	printImpressions = map[string]bool{"a_faire": true, "en_cours": true, "imprime": true, "livre": true}
 )
@@ -478,6 +479,12 @@ func (d *Deps) AdminDeletePrintGadget(w http.ResponseWriter, r *http.Request, id
 	g := adminPrintGadget(w, r, idHex)
 	if g == nil {
 		return
+	}
+	// Le QR n'ouvre plus la conversation Yes (les messages restent aux personnes).
+	if g.YesGroupID != "" && d.Env.YesInternalURL != "" {
+		if err := d.unlinkYes(r.Context(), g.Code); err != nil {
+			log.Printf("[print] suppression %s: lien Yes: %v", g.ID.Hex(), err)
+		}
 	}
 	// La page d'abord (plus aucune reponse ne peut arriver), puis les reponses.
 	_, err := db.Collection(models.PrintGadgetsCollection).DeleteOne(r.Context(), bson.M{"_id": g.ID})

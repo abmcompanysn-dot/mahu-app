@@ -4,7 +4,7 @@ import { OwnerSpace } from "@/components/print/owner-space"
 import { PRINT_CODE } from "@/lib/print"
 
 export const metadata: Metadata = {
-  title: "Votre espace | MAHU PRINT",
+  title: "Votre espace | MAHU Émotion+",
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
 }

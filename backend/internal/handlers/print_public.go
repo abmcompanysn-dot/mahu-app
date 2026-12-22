@@ -22,7 +22,7 @@ import (
 	"mahu-backend/internal/models"
 )
 
-// MAHU PRINT, cote public. Trois niveaux d'acces :
+// MAHU Emotion+ (ex-MAHU PRINT), cote public. Trois niveaux d'acces :
 //   - l'adresse du QR (/m/<code>) : lire les mots et envoyer une reponse ;
 //   - le code secret du proprietaire : modifier les mots, lire et publier les
 //     reponses (jeton de 2 h, valable pour ce gadget seulement) ;
@@ -83,10 +83,18 @@ func printPublicMap(g *models.PrintGadget, replies []models.PrintReply) map[stri
 			published = append(published, map[string]any{"nom": p.Nom, "texte": p.Texte, "createdAt": p.CreatedAt})
 		}
 	}
+	// MAHU Emotion+ : la page montre le bouton de la conversation Yes et les
+	// prenoms des personnes du tableau, jamais leurs adresses e-mail.
+	conversation := g.YesGroupID != ""
+	personnes := []string{}
+	if conversation {
+		personnes = printPersonnes(g)
+	}
 	return map[string]any{
 		"code": g.Code, "type": g.Type, "pour": g.Pour, "de": g.De, "titre": g.Titre,
 		"urlPhoto": g.URLPhoto, "couleurTheme": g.CouleurTheme, "mots": g.Mots,
 		"reponsesOuvertes": g.ReponsesOuvertes, "reponses": published,
+		"conversation": conversation, "personnes": personnes,
 	}
 }
 
@@ -180,10 +188,10 @@ func (d *Deps) notifyPrintReply(ctx context.Context, g *models.PrintGadget) {
 	if g.Pour != "" {
 		pour = " pour <b>" + html.EscapeString(g.Pour) + "</b>"
 	}
-	body := fmt.Sprintf(`<p>Bonjour,</p><p>Vous avez reçu une réponse sur votre %s MAHU PRINT%s.</p><p><a href="%s">Lire la réponse</a> (votre code secret vous sera demandé).</p>`,
+	body := fmt.Sprintf(`<p>Bonjour,</p><p>Vous avez reçu une réponse sur votre %s MAHU Émotion+%s.</p><p><a href="%s">Lire la réponse</a> (votre code secret vous sera demandé).</p>`,
 		html.EscapeString(printTypes[g.Type]), pour, html.EscapeString(link))
 	go func(to string) {
-		if err := d.Email.Send(to, "Une réponse vous attend sur MAHU PRINT", body, "Vous avez reçu une réponse : "+link); err != nil {
+		if err := d.Email.Send(to, "Une réponse vous attend sur MAHU Émotion+", body, "Vous avez reçu une réponse : "+link); err != nil {
 			log.Printf("[print] avis de reponse: %v", err)
 		}
 	}(g.EmailAvis)

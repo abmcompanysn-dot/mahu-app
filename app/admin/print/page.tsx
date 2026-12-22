@@ -2,16 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Check, Copy, Download, ExternalLink, Gift, ImagePlus, KeyRound, Loader2, MessageCircle, Plus, Save, Trash2 } from "lucide-react"
+import { Check, Copy, Download, ExternalLink, Gift, ImagePlus, KeyRound, Link2, Link2Off, Loader2, MessageCircle, Plus, Save, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MotsEditor } from "@/components/print/mots-editor"
 import { useAdminAuth } from "@/contexts/admin-auth-context"
-import { adminApi, type PrintGadget } from "@/lib/admin-api"
+import { adminApi, type PrintGadget, type PrintMembre } from "@/lib/admin-api"
 import { uploadToCloudinary } from "@/lib/cloudinary"
-import { DEFAULT_PRINT_COLOR, PRINT_TYPES, printColor, printDate, printUrl, type PrintMot, type PrintReply, type PrintType } from "@/lib/print"
+import { DEFAULT_PRINT_COLOR, EMOTION_NAME, PRINT_TYPES, printColor, printDate, printUrl, yesBoardUrl, type PrintMot, type PrintReply, type PrintType } from "@/lib/print"
 import { DEFAULT_STYLE, buildQrSvg, downloadBlob, svgToPng, verifyQr } from "@/lib/qr-studio"
 
 type Draft = Pick<PrintGadget, "type" | "avecQr" | "statut" | "clientNom" | "clientContact" | "noteAtelier" | "quantite" | "impression" | "pour" | "de" | "titre" | "urlPhoto" | "couleurTheme" | "reponsesOuvertes" | "emailAvis"> & { mots: PrintMot[] }
@@ -29,7 +29,7 @@ const STATUTS: { value: PrintGadget["statut"]; label: string }[] = [
   { value: "bloque", label: "Bloquée par MAHU" },
 ]
 
-// Les autres impressions MAHU ont deja leur page : MAHU PRINT y mene.
+// Les autres impressions MAHU ont deja leur page : MAHU Emotion+ y mene.
 const AUTRES = [
   { href: "/admin/cards", label: "Cartes & revendeurs" },
   { href: "/admin/cartes-etudiants", label: "Cartes étudiants" },
@@ -38,9 +38,11 @@ const AUTRES = [
 ]
 
 const typeLabel = (t: PrintType) => PRINT_TYPES.find((x) => x.value === t)?.label || t
+const MAX_MEMBRES = 12
+const membresOf = (g: PrintGadget | null): PrintMembre[] => (g?.membres?.length ? g.membres.map((m) => ({ ...m })) : [{ nom: "", email: "" }, { nom: "", email: "" }])
 
 const emptyDraft = (): Draft => ({
-  type: "mug", avecQr: true, statut: "actif", clientNom: "", clientContact: "", noteAtelier: "", quantite: 1, impression: "a_faire",
+  type: "tableau-amour", avecQr: true, statut: "actif", clientNom: "", clientContact: "", noteAtelier: "", quantite: 1, impression: "a_faire",
   pour: "", de: "", titre: "", urlPhoto: "", couleurTheme: DEFAULT_PRINT_COLOR, reponsesOuvertes: true, emailAvis: "", mots: [{ titre: "", texte: "" }],
 })
 
@@ -61,8 +63,9 @@ const MOTS_CLASSES = {
   item: "rounded-lg border border-border/60 p-3",
 }
 
-// MAHU PRINT : tout ce qui s'imprime avec une histoire (mug, tableau, carte...).
-// Avec QR code, l'objet ouvre /m/<code>, modifiable a tout moment.
+// MAHU Emotion+ : tout ce qui s'imprime avec une histoire (tableau, mug, jeux...).
+// Avec QR code, l'objet ouvre /m/<code>, modifiable a tout moment ; un tableau
+// peut en plus ouvrir une conversation privee Yes ABMCY entre ses personnes.
 export default function AdminPrintPage() {
   const { token } = useAdminAuth()
   const [gadgets, setGadgets] = useState<PrintGadget[]>([])
@@ -76,6 +79,8 @@ export default function AdminPrintPage() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [copied, setCopied] = useState("")
+  const [membres, setMembres] = useState<PrintMembre[]>(() => membresOf(null))
+  const [avec, setAvec] = useState("")
 
   const current = editing && editing !== "new" ? editing : null
   const link = current ? printUrl(current.code) : ""
@@ -116,6 +121,8 @@ export default function AdminPrintPage() {
     setQrOk(null)
     setEditing(g)
     setDraft(g === "new" ? emptyDraft() : toDraft(g))
+    setMembres(membresOf(g === "new" ? null : g))
+    setAvec(g === "new" ? "" : g.yesRelie)
     if (g === "new" || !token || !g.reponses) return
     try {
       const res = await adminApi.listPrintReplies(token, g.id)
@@ -170,6 +177,31 @@ export default function AdminPrintPage() {
       await load()
     })
 
+  // La conversation Yes ABMCY : MAHU donne les prenoms et e-mails, Yes cree le groupe.
+  const keep = (g: PrintGadget) => {
+    if (!current) return
+    setEditing({ ...g, reponses: current.reponses, nonLues: current.nonLues })
+    setMembres(membresOf(g))
+    setAvec(g.yesRelie)
+  }
+  const linkYes = () =>
+    run(async (t) => {
+      if (!current) return
+      const res = await adminApi.linkPrintYes(t, current.id, { membres: membres.filter((m) => m.nom.trim() || m.email.trim()), avec: avec.trim() })
+      keep(res.gadget)
+      setMessage({ ok: true, text: current.yesGroupId ? "Conversation mise à jour." : "Conversation créée dans Yes ABMCY." })
+      await load()
+    })
+  const unlinkYes = () =>
+    run(async (t) => {
+      if (!current || !window.confirm("Délier le QR code de la conversation ? Les personnes gardent leurs messages dans Yes ABMCY, mais le QR ne l'ouvrira plus.")) return
+      const res = await adminApi.unlinkPrintYes(t, current.id)
+      keep(res.gadget)
+      setMessage({ ok: true, text: "QR code délié de la conversation." })
+      await load()
+    })
+  const setMembre = (i: number, patch: Partial<PrintMembre>) => setMembres((list) => list.map((m, j) => (j === i ? { ...m, ...patch } : m)))
+
   const upload = (file?: File) =>
     run(async () => {
       if (!file) return
@@ -199,12 +231,17 @@ export default function AdminPrintPage() {
 
   const downloadQr = (kind: "svg" | "png") =>
     run(async () => {
-      const name = `mahu-print-${draft.type}-${current?.code}`
+      const name = `mahu-emotion-${draft.type}-${current?.code}`
       if (kind === "svg") downloadBlob(new Blob([qrSvg], { type: "image/svg+xml" }), `${name}.svg`)
       else downloadBlob(await svgToPng(qrSvg), `${name}.png`)
     })
 
-  const clientMessage = `Bonjour${draft.clientNom ? ` ${draft.clientNom}` : ""}, votre ${typeLabel(draft.type).toLowerCase()} MAHU PRINT est prêt.\n\nLa page du QR code : ${link}\n\nPour changer le texte et lire les réponses : ${link}/modifier\nVotre code secret : ${secret}\nGardez-le pour vous.`
+  const clientMessage = `Bonjour${draft.clientNom ? ` ${draft.clientNom}` : ""}, votre ${typeLabel(draft.type).toLowerCase()} ${EMOTION_NAME} est prêt.\n\nLa page du QR code : ${link}\n\nPour changer le texte et lire les réponses : ${link}/modifier\nVotre code secret : ${secret}\nGardez-le pour vous.`
+
+  const yesLink = current ? yesBoardUrl(current.code) : ""
+  const invitation = current
+    ? `Bonjour, votre tableau ${EMOTION_NAME} a sa conversation privée dans Yes ABMCY.\n\nScannez le QR code du tableau, puis touchez « Ouvrir la conversation » (ou ouvrez ${yesLink}).\nConnectez-vous avec votre adresse e-mail : vous recevez un code par e-mail. Seules les personnes du tableau peuvent entrer.`
+    : ""
 
   const shown = gadgets.filter((g) => filter === "tous" || g.impression === filter)
 
@@ -213,10 +250,10 @@ export default function AdminPrintPage() {
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground"><Gift className="h-6 w-6" /> MAHU PRINT</h1>
+            <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground"><Gift className="h-6 w-6" /> {EMOTION_NAME}</h1>
             <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-              Mugs, tableaux, cartes et autres objets, avec ou sans QR code. Le QR code ouvre une lettre que le client modifie avec son code secret, et à
-              laquelle on peut répondre.
+              Tableaux, mugs, jeux et autres objets, avec ou sans QR code. Le QR code ouvre une lettre que le client modifie avec son code secret, et à
+              laquelle on peut répondre. Un tableau peut aussi ouvrir une conversation privée Yes ABMCY entre ses personnes.
             </p>
           </div>
           <Button onClick={() => open("new")}><Plus className="mr-1 h-4 w-4" /> Nouveau gadget</Button>
@@ -349,6 +386,45 @@ export default function AdminPrintPage() {
                       <Button size="sm" variant="outline" asChild><a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-1 h-4 w-4" /> Voir</a></Button>
                       <Button size="sm" variant="outline" disabled={busy} onClick={newSecret}><KeyRound className="mr-1 h-4 w-4" /> Nouveau code secret</Button>
                     </div>
+                  </div>
+                </section>
+              )}
+
+              {current && current.avecQr && (
+                <section className="space-y-3 border-t border-border/60 pt-5 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-semibold">Conversation Yes ABMCY</h2>
+                    <span className={current.yesGroupId ? "text-emerald-500" : "text-muted-foreground"}>
+                      {current.yesGroupId ? `Reliée${current.yesRelie ? ` · même conversation que le tableau ${current.yesRelie}` : ""}` : "Pas encore de conversation"}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground">
+                    Le prénom et l&apos;e-mail de chaque personne qui s&apos;écrira (jusqu&apos;à {MAX_MEMBRES}). Seules ces adresses entrent dans la conversation ;
+                    la page du QR ne montre que les prénoms. Aucun e-mail n&apos;est envoyé aux personnes : donnez-leur l&apos;invitation ci-dessous.
+                  </p>
+                  <div className="space-y-2">
+                    {membres.map((m, i) => (
+                      <div key={i} className="flex gap-2">
+                        <Input aria-label={`Prénom ${i + 1}`} placeholder="Prénom" value={m.nom} maxLength={60} onChange={(e) => setMembre(i, { nom: e.target.value })} className="basis-2/5" />
+                        <Input aria-label={`E-mail ${i + 1}`} placeholder="adresse@exemple.com" type="email" value={m.email} maxLength={200} onChange={(e) => setMembre(i, { email: e.target.value })} />
+                        <Button type="button" size="icon" variant="ghost" aria-label={`Enlever la personne ${i + 1}`} disabled={membres.length < 2} onClick={() => setMembres((list) => list.filter((_, j) => j !== i))}><X className="h-4 w-4" /></Button>
+                      </div>
+                    ))}
+                    {membres.length < MAX_MEMBRES && (
+                      <Button type="button" size="sm" variant="outline" onClick={() => setMembres((list) => [...list, { nom: "", email: "" }])}><Plus className="mr-1 h-4 w-4" /> Ajouter une personne</Button>
+                    )}
+                  </div>
+                  <label className={LABEL}>Un tableau pour chacun : le code (ou le lien) de l&apos;autre tableau, pour partager la même conversation
+                    <Input className="mt-1" value={avec} maxLength={120} placeholder="Laisser vide pour un seul tableau" onChange={(e) => setAvec(e.target.value)} />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" disabled={busy} onClick={linkYes}><Link2 className="mr-1 h-4 w-4" /> {current.yesGroupId ? "Mettre à jour la conversation" : "Créer la conversation"}</Button>
+                    {current.yesGroupId && (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => copy(invitation)}>{copied === invitation ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />} Copier l&apos;invitation</Button>
+                        <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={unlinkYes}><Link2Off className="mr-1 h-4 w-4" /> Délier</Button>
+                      </>
+                    )}
                   </div>
                 </section>
               )}

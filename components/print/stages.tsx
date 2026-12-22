@@ -1,5 +1,5 @@
-// Les trois produits dessines : mug, jeu de cartes, jeu de dames. Tout est en
-// SVG avec des attributs fixes, pour que l'apercu s'enregistre en image.
+// Les produits dessines : tableau, mug, jeu de cartes, jeu de dames, ludo. Tout
+// est en SVG avec des attributs fixes, pour que l'apercu s'enregistre en image.
 import { useMemo, type ReactNode, type Ref } from "react"
 import QRCode from "qrcode"
 import { PRINT_DEMO, printUrl } from "@/lib/print"
@@ -7,9 +7,27 @@ import { PersoArt, type Perso } from "./perso"
 import { placePhoto, type Photo } from "./photo"
 import styles from "./shop.module.css"
 
-export type SlotId = "mug" | "roi" | "dame" | "valet" | "joker" | "camp1" | "camp2" | "damier"
+/** Un camp de pions : les deux du jeu de dames, les quatre du ludo. */
+export type CampId = "camp1" | "camp2" | "rouge" | "vert" | "jaune" | "bleu"
+export type BaseSlot = "tableau" | "tableau2" | "mug" | "roi" | "dame" | "valet" | "joker" | CampId | "damier"
+/** Photo d'un pion en plus de celle du camp (pion 2, 3 ou 4). */
+export type PionSlot = `${CampId}:${2 | 3 | 4}`
+export type SlotId = BaseSlot | PionSlot
 export type Photos = Partial<Record<SlotId, Photo>>
-export type Names = Record<SlotId, string>
+export type Names = Record<BaseSlot, string>
+/** Les variantes du tableau : d'amour (un couple), un pour chacun (deux tableaux), d'union (famille). */
+export type TableauKind = "amour" | "duo" | "union"
+
+export const PIONS = 4
+export const pionSlots = (camp: CampId): SlotId[] => [camp, `${camp}:2`, `${camp}:3`, `${camp}:4`]
+/**
+ * La photo du pion n d'un camp : la sienne, sinon celle du camp, sinon la
+ * premiere photo mise dans le camp. Les pions se partagent ainsi 1 a 4 photos.
+ */
+export function pionPhoto(photos: Photos, camp: CampId, n: number): Photo | undefined {
+  const ids = pionSlots(camp)
+  return photos[ids[n % PIONS]] ?? ids.map((id) => photos[id]).find(Boolean)
+}
 
 const K = "#14161a"
 const FONT = "Gabarito, 'Arial Rounded MT Bold', Arial, sans-serif"
@@ -21,6 +39,18 @@ export const PERSO: Partial<Record<SlotId, { who: Perso; bg: string }>> = {
   joker: { who: "fille", bg: "#ffdd00" },
   camp1: { who: "papa", bg: "#ffdd00" },
   camp2: { who: "fille", bg: "#bfe9fb" },
+  rouge: { who: "papa", bg: "#ffdd00" },
+  vert: { who: "maman", bg: "#bfe9fb" },
+  jaune: { who: "fils", bg: "#ff9bcb" },
+  bleu: { who: "fille", bg: "#ffdd00" },
+  tableau: { who: "maman", bg: "#ffd3e0" },
+  tableau2: { who: "papa", bg: "#bfe9fb" },
+}
+/** Texte du tableau quand le visiteur n'a rien ecrit. */
+export const TABLEAU_TITLE: Record<TableauKind, [string, string]> = {
+  amour: ["Fatou & Moussa", ""],
+  duo: ["Fatou", "Moussa"],
+  union: ["Notre famille", ""],
 }
 
 /** Fenetre de w x h : la photo du visiteur, ou le portrait dessine. */
@@ -92,7 +122,7 @@ export const SUITS = {
 }
 export type Suit = keyof typeof SUITS
 
-export const CARDS: { id: SlotId; label: string; letter: string; suit: Suit; color: string; x: number; y: number; a: number }[] = [
+export const CARDS: { id: BaseSlot; label: string; letter: string; suit: Suit; color: string; x: number; y: number; a: number }[] = [
   { id: "roi", label: "Roi", letter: "R", suit: "pique", color: K, x: 130, y: 352, a: -15 },
   { id: "dame", label: "Dame", letter: "D", suit: "coeur", color: "#d3062f", x: 281, y: 306, a: -5 },
   { id: "valet", label: "Valet", letter: "V", suit: "trefle", color: K, x: 437, y: 306, a: 5 },
@@ -136,9 +166,17 @@ function Card({ card, photo, name }: { card: (typeof CARDS)[number]; photo?: Pho
   )
 }
 
-export function CartesStage({ photos, names, active, onPick }: { photos: Photos; names: Names; active: SlotId; onPick: (id: SlotId) => void }) {
+export function CartesStage({ photos, names, active, onPick, qr }: { photos: Photos; names: Names; active: SlotId; onPick: (id: SlotId) => void; qr: string | null }) {
   return (
     <>
+      {qr && (
+        <g transform="translate(560 26) rotate(6)">
+          <rect x="4" y="7" width="132" height="152" rx="14" fill="#000" opacity=".18" />
+          <rect width="132" height="152" rx="14" fill="#fff" />
+          <Qr x={14} y={12} s={104} color={qr} />
+          <text x="66" y="138" textAnchor="middle" fontFamily={FONT} fontWeight="700" fontSize="15" fill={K}>Au dos des cartes</text>
+        </g>
+      )}
       {CARDS.map((card) => (
         <g key={card.id}>
           <g transform={`translate(${card.x} ${card.y - (active === card.id ? 26 : 0)}) rotate(${card.a}) scale(1.1)`} className={styles.card} onClick={() => onPick(card.id)}>
@@ -154,9 +192,27 @@ export function CartesStage({ photos, names, active, onPick }: { photos: Photos;
 
 const CELL = 54
 const BOARD = CELL * 10
-export const CAMPS = { camp1: { ring: "#00a3e4", side: "#00719e" }, camp2: { ring: "#e5007d", side: "#9c0055" } }
+export const CAMPS: Record<CampId, { ring: string; side: string; label: string }> = {
+  camp1: { ring: "#00a3e4", side: "#00719e", label: "Bleus" },
+  camp2: { ring: "#e5007d", side: "#9c0055", label: "Roses" },
+  rouge: { ring: "#e3262f", side: "#9e1219", label: "Rouges" },
+  vert: { ring: "#11a157", side: "#05602f", label: "Verts" },
+  jaune: { ring: "#ffcc00", side: "#b38f00", label: "Jaunes" },
+  bleu: { ring: "#1f6fe0", side: "#123f91", label: "Bleus" },
+}
 
-function Pawn({ id, photo, uid }: { id: "camp1" | "camp2"; photo?: Photo; uid: string }) {
+/** Les quatre dessins de pions d'un camp (un par photo possible). */
+function PawnDefs({ camp, photos, uid }: { camp: CampId; photos: Photos; uid: string }) {
+  return (
+    <>
+      {pionSlots(camp).map((_, k) => (
+        <g key={k} id={`${uid}-${camp}-${k}`}><Pawn id={camp} photo={pionPhoto(photos, camp, k)} uid={uid} /></g>
+      ))}
+    </>
+  )
+}
+
+function Pawn({ id, photo, uid }: { id: CampId; photo?: Photo; uid: string }) {
   const { ring, side } = CAMPS[id]
   return (
     <>
@@ -176,8 +232,8 @@ export function DamesStage({ photos, names, onPick, uid }: { photos: Photos; nam
     <>
       <defs>
         <clipPath id={`${uid}-rond`}><circle r="80" /></clipPath>
-        <g id={`${uid}-camp1`}><Pawn id="camp1" photo={photos.camp1} uid={uid} /></g>
-        <g id={`${uid}-camp2`}><Pawn id="camp2" photo={photos.camp2} uid={uid} /></g>
+        <PawnDefs camp="camp1" photos={photos} uid={uid} />
+        <PawnDefs camp="camp2" photos={photos} uid={uid} />
       </defs>
       <g>
         <g transform="translate(150 6) rotate(7)" className={styles.card} onClick={() => onPick("damier")}>
@@ -186,8 +242,8 @@ export function DamesStage({ photos, names, onPick, uid }: { photos: Photos; nam
           <rect width={BOARD} height={BOARD} fill="#fff" />
           {photos.damier && <Portrait id="damier" photo={photos.damier} w={BOARD} h={BOARD} />}
           <path d={dark.map(([c, r]) => `M${c * CELL} ${r * CELL}h${CELL}v${CELL}h${-CELL}z`).join("")} fill={K} opacity={photos.damier ? 0.78 : 1} />
-          {dark.filter(([, r]) => r < 4 || r > 5).map(([c, r]) => (
-            <use key={`${c}-${r}`} href={`#${uid}-${r < 4 ? "camp2" : "camp1"}`} transform={`translate(${(c + 0.5) * CELL} ${(r + 0.5) * CELL - 2}) scale(.228)`} />
+          {dark.filter(([, r]) => r < 4 || r > 5).map(([c, r], i) => (
+            <use key={`${c}-${r}`} href={`#${uid}-${r < 4 ? "camp2" : "camp1"}-${i % PIONS}`} transform={`translate(${(c + 0.5) * CELL} ${(r + 0.5) * CELL - 2}) scale(.228)`} />
           ))}
         </g>
       </g>
@@ -195,7 +251,7 @@ export function DamesStage({ photos, names, onPick, uid }: { photos: Photos; nam
         <g key={id}>
           <g className={styles.card} onClick={() => onPick(id)}>
             <ellipse cx={x + 16} cy={y + 40 * s} rx={106 * s} ry={98 * s} fill="#000" opacity=".2" />
-            <use href={`#${uid}-${id}`} transform={`translate(${x} ${y}) scale(${s})`} />
+            <use href={`#${uid}-${id}-0`} transform={`translate(${x} ${y}) scale(${s})`} />
             {names[id].trim() && (
               <g transform={`translate(${x} ${y + 84 * s})`}>
                 <rect x={-(names[id].trim().length * 6.6 + 20)} y="-19" width={names[id].trim().length * 13.2 + 40} height="38" rx="19" fill={K} />
@@ -282,5 +338,172 @@ export function MugStage({ photo, phrase, qr, uid }: { photo?: Photo; phrase: st
       <ellipse cx="303" cy="97" rx="162" ry="17" fill="#4a2413" />
       <path d="M145 93c40-12 100-14 158-13-40 6-60 18-120 25-20-3-32-7-38-12z" fill="#6d3a20" />
     </g>
+  )
+}
+
+/* ----------------------------------------------------------------- tableau */
+
+const TW = 576
+const TH = 384
+
+/** Le dessin du tableau sans photo : le couple, la famille, ou une personne. */
+function TableauArt({ id, kind, w, h }: { id: "tableau" | "tableau2"; kind: TableauKind; w: number; h: number }) {
+  if (kind === "union") return <Family w={w} h={h} />
+  if (kind === "duo") {
+    const art = PERSO[id]!
+    return (
+      <svg width={w} height={h} viewBox="0 0 300 200" preserveAspectRatio="xMidYMax slice">
+        <rect width="300" height="200" fill={art.bg} />
+        <circle cx="150" cy="112" r="96" fill="#fff" opacity=".5" />
+        <svg x="55" y="4" width="196" height="196" viewBox="0 0 200 200" overflow="visible"><PersoArt who={art.who} /></svg>
+      </svg>
+    )
+  }
+  return (
+    <svg width={w} height={h} viewBox="0 0 300 200" preserveAspectRatio="xMidYMax slice">
+      <rect width="300" height="200" fill="#ffd3e0" />
+      <path d="M150 182C64 124 40 88 40 58c0-26 20-44 44-44 26 0 42 16 66 40 24-24 40-40 66-40 24 0 44 18 44 44 0 30-24 66-110 124z" fill="#fff" opacity=".6" />
+      <svg x="-2" y="8" width="186" height="186" viewBox="0 0 200 200" overflow="visible"><PersoArt who="papa" /></svg>
+      <svg x="116" y="12" width="186" height="186" viewBox="0 0 200 200" overflow="visible"><PersoArt who="maman" /></svg>
+    </svg>
+  )
+}
+
+/** Un tableau encadre : la photo, le texte, et le QR code qui ouvre la conversation. */
+function Tableau({ id, kind, photo, title, qr, uid }: { id: "tableau" | "tableau2"; kind: TableauKind; photo?: Photo; title: string; qr: string; uid: string }) {
+  const { size, lines } = fit(title, 360, 96, 50)
+  const shade = `${uid}-${id}-ombre`
+  return (
+    <>
+      <defs>
+        <linearGradient id={shade} x1="0" x2="0" y1="0" y2="1">
+          <stop offset=".45" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".62" />
+        </linearGradient>
+      </defs>
+      <rect x="-12" y="-4" width={TW + 48} height={TH + 48} rx="6" fill="#000" opacity=".2" />
+      <rect x="-22" y="-22" width={TW + 44} height={TH + 44} rx="5" fill="#241812" />
+      <rect x="-10" y="-10" width={TW + 20} height={TH + 20} fill="none" stroke="#fff" strokeOpacity=".14" strokeWidth="3" />
+      <svg width={TW} height={TH} viewBox={`0 0 ${TW} ${TH}`} overflow="hidden">
+        {photo ? (
+          <>
+            <rect width={TW} height={TH} fill="#fff" />
+            <image href={photo.src} preserveAspectRatio="none" {...placePhoto(photo, TW, TH)} />
+          </>
+        ) : (
+          <TableauArt id={id} kind={kind} w={TW} h={TH} />
+        )}
+      </svg>
+      <rect width={TW} height={TH} fill={`url(#${shade})`} />
+      <text fontFamily={FONT} fontWeight="800" fontSize={size} fill="#fff">
+        {lines.map((line, i) => <tspan key={i} x="28" y={TH - 30 - (lines.length - 1 - i) * size * 1.1}>{line}</tspan>)}
+      </text>
+      <rect x={TW - 134} y={TH - 150} width="114" height="132" rx="12" fill="#fff" />
+      <Qr x={TW - 128} y={TH - 146} s={102} color={qr} />
+      <text x={TW - 77} y={TH - 28} textAnchor="middle" fontFamily={FONT} fontWeight="700" fontSize="13" fill={K}>Écrivez-vous</text>
+    </>
+  )
+}
+
+const HEART = "M0 30C-26 12-34 0-34-12c0-10 8-18 18-18 8 0 12 5 16 10 4-5 8-10 16-10 10 0 18 8 18 18 0 12-8 24-34 42z"
+
+export function TableauStage({ kind, photos, names, active, onPick, qr, uid }: { kind: TableauKind; photos: Photos; names: Names; active: SlotId; onPick: (id: SlotId) => void; qr: string; uid: string }) {
+  const titles = TABLEAU_TITLE[kind]
+  const title = (id: "tableau" | "tableau2", i: number) => names[id].trim() || titles[i]
+  if (kind !== "duo") {
+    return (
+      <g transform="translate(360 300) rotate(-2) translate(-288 -192) scale(1)" className={styles.card} onClick={() => onPick("tableau")}>
+        <Tableau id="tableau" kind={kind} photo={photos.tableau} title={title("tableau", 0)} qr={qr} uid={uid} />
+      </g>
+    )
+  }
+  return (
+    <>
+      {(["tableau", "tableau2"] as const).map((id, i) => (
+        <g key={id} transform={`translate(${i ? 524 : 196} ${i ? 340 : 300}) rotate(${i ? 5 : -5}) scale(${active === id ? 0.6 : 0.56}) translate(-288 -192)`} className={styles.card} onClick={() => onPick(id)}>
+          <Tableau id={id} kind={kind} photo={photos[id]} title={title(id, i)} qr={qr} uid={uid} />
+        </g>
+      ))}
+      <path d={HEART} transform="translate(360 150) scale(1.3)" fill="#fff" />
+      <path d={HEART} transform="translate(360 152) scale(1)" fill="#d3062f" />
+    </>
+  )
+}
+
+/* -------------------------------------------------------------------- ludo */
+
+const LC = 36
+const LUDO = LC * 15
+/** Les quatre camps du ludo et le coin (colonne, rangee) de leur maison. */
+export const LUDO_CAMPS: { id: CampId; col: number; row: number; ask: string }[] = [
+  { id: "rouge", col: 0, row: 0, ask: "Qui joue avec les rouges ?" },
+  { id: "vert", col: 9, row: 0, ask: "Qui joue avec les verts ?" },
+  { id: "jaune", col: 9, row: 9, ask: "Qui joue avec les jaunes ?" },
+  { id: "bleu", col: 0, row: 9, ask: "Qui joue avec les bleus ?" },
+]
+/** Places des quatre pions dans la maison, en cases depuis son coin. */
+export const LUDO_HOME: [number, number][] = [[2, 2], [4, 2], [2, 4], [4, 4]]
+/** Case de depart et couloir d'arrivee de chaque camp (colonne, rangee). */
+export const LUDO_PATHS: Record<string, { start: [number, number]; home: [number, number][] }> = {
+  rouge: { start: [1, 6], home: [1, 2, 3, 4, 5].map((c) => [c, 7]) },
+  vert: { start: [8, 1], home: [1, 2, 3, 4, 5].map((r) => [7, r]) },
+  jaune: { start: [13, 8], home: [9, 10, 11, 12, 13].map((c) => [c, 7]) },
+  bleu: { start: [6, 13], home: [9, 10, 11, 12, 13].map((r) => [7, r]) },
+}
+/** Les cases blanches du parcours. */
+export const LUDO_TRACK: [number, number][] = (() => {
+  const out: [number, number][] = []
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
+    const midC = c >= 6 && c <= 8
+    const midR = r >= 6 && r <= 8
+    if (midC !== midR) out.push([c, r])
+  }
+  return out
+})()
+
+export function LudoStage({ photos, names, active, onPick, uid }: { photos: Photos; names: Names; active: SlotId; onPick: (id: SlotId) => void; uid: string }) {
+  const on = active.split(":")[0]
+  return (
+    <>
+      <defs>
+        <clipPath id={`${uid}-rond`}><circle r="80" /></clipPath>
+        {LUDO_CAMPS.map(({ id }) => <PawnDefs key={id} camp={id} photos={photos} uid={uid} />)}
+      </defs>
+      <g transform="translate(118 30) rotate(5)">
+        <rect x="-12" y="-8" width={LUDO + 44} height={LUDO + 44} rx="12" fill="#000" opacity=".18" />
+        <rect x="-22" y="-22" width={LUDO + 44} height={LUDO + 44} rx="12" fill={K} />
+        <rect width={LUDO} height={LUDO} fill="#fff" />
+        <g fill="none" stroke="#c9cfd6" strokeWidth="1.5">
+          {LUDO_TRACK.map(([c, r]) => <rect key={`${c}-${r}`} x={c * LC} y={r * LC} width={LC} height={LC} />)}
+        </g>
+        {LUDO_CAMPS.map(({ id, col, row }) => {
+          const { ring } = CAMPS[id]
+          const path = LUDO_PATHS[id]
+          const name = names[id as BaseSlot].trim()
+          return (
+            <g key={id} className={styles.card} onClick={() => onPick(id)}>
+              {[path.start, ...path.home].map(([c, r]) => <rect key={`${c}-${r}`} x={c * LC} y={r * LC} width={LC} height={LC} fill={ring} />)}
+              <rect x={col * LC} y={row * LC} width={LC * 6} height={LC * 6} fill={ring} />
+              <rect x={(col + 1) * LC} y={(row + 1) * LC} width={LC * 4} height={LC * 4} rx="14" fill="#fff" stroke={on === id ? K : "none"} strokeWidth="5" />
+              {name && <text x={(col + 3) * LC} y={(row + 0.5) * LC + 7} textAnchor="middle" fontFamily={FONT} fontWeight="800" fontSize="20" fill={id === "jaune" ? K : "#fff"}>{name}</text>}
+              {LUDO_HOME.map(([x, y], k) => (
+                <use key={k} href={`#${uid}-${id}-${k}`} transform={`translate(${(col + x) * LC} ${(row + y) * LC - 2}) scale(.29)`} />
+              ))}
+            </g>
+          )
+        })}
+        {LUDO_CAMPS.map(({ id }, i) => {
+          const c = 7.5 * LC
+          const pts = [[6, 6], [9, 6], [9, 9], [6, 9]].map(([x, y]) => [x * LC, y * LC])
+          // gauche rouge, haut vert, droite jaune, bas bleu
+          const [a, b] = [[pts[3], pts[0]], [pts[0], pts[1]], [pts[1], pts[2]], [pts[2], pts[3]]][i]
+          return <path key={id} d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}L${c} ${c}z`} fill={CAMPS[id].ring} />
+        })}
+      </g>
+      <g transform="translate(92 520) rotate(-14)">
+        <rect x="-38" y="-30" width="80" height="80" rx="16" fill="#000" opacity=".2" />
+        <rect x="-44" y="-44" width="88" height="88" rx="18" fill="#fff" stroke="#d6dbe0" strokeWidth="2" />
+        {[[-22, -22], [22, -22], [0, 0], [-22, 22], [22, 22]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="8" fill={K} />)}
+      </g>
+    </>
   )
 }

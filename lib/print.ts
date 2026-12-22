@@ -1,15 +1,23 @@
-// MAHU PRINT : objets imprimes (mug, tableau, carte...) avec ou sans QR code.
-// Avec QR code, la page /m/<code> affiche les mots et la personne qui a recu le
-// cadeau peut repondre. Memes regles cote serveur : backend/internal/handlers/print_*.go.
+// MAHU Emotion+ (ex-MAHU PRINT) : objets imprimes (tableau, mug, jeux...) avec
+// ou sans QR code. Avec QR code, la page /m/<code> affiche les mots et la
+// personne qui a recu le cadeau peut repondre ; un tableau peut aussi ouvrir une
+// conversation privee dans Yes ABMCY entre les personnes du tableau.
+// Memes regles cote serveur : backend/internal/handlers/print_*.go.
 
 import { PUBLIC_PROFILE_URL } from "@/lib/site"
 
-export type PrintType = "mug" | "jeu-cartes" | "jeu-dames" | "tableau" | "carte" | "tshirt" | "affiche" | "porte-cles" | "autre"
+export type PrintType =
+  | "tableau-amour" | "tableau-duo" | "tableau-union" | "mug" | "jeu-cartes" | "jeu-dames" | "jeu-ludo"
+  | "tableau" | "carte" | "tshirt" | "affiche" | "porte-cles" | "autre"
 
 export const PRINT_TYPES: { value: PrintType; label: string }[] = [
+  { value: "tableau-amour", label: "Tableau d'amour" },
+  { value: "tableau-duo", label: "Tableau (un pour chacun)" },
+  { value: "tableau-union", label: "Tableau d'union" },
   { value: "mug", label: "Mug" },
   { value: "jeu-cartes", label: "Jeu de cartes" },
   { value: "jeu-dames", label: "Jeu de dames" },
+  { value: "jeu-ludo", label: "Jeu de ludo" },
   { value: "tableau", label: "Tableau" },
   { value: "carte", label: "Carte" },
   { value: "tshirt", label: "T-shirt" },
@@ -18,21 +26,31 @@ export const PRINT_TYPES: { value: PrintType; label: string }[] = [
   { value: "autre", label: "Autre objet" },
 ]
 
-// Boutique /print. Un produit = un objet a regarder (et sa couleur d'encre) ;
-// un article = une ligne de commande avec son prix en FCFA.
-export type PrintProduct = "mug" | "cartes" | "dames"
+// Boutique /emotion. Un produit = un objet a regarder (et sa couleur d'encre) ;
+// un article = une ligne de commande avec son prix en FCFA. Prix null : le prix
+// se donne sur WhatsApp (il n'est pas encore fixe).
+export type PrintProduct = "tableau" | "mug" | "cartes" | "dames" | "ludo"
 export const PRINT_PRODUCTS: Record<PrintProduct, { ink: string; onInk: string }> = {
+  tableau: { ink: "#d3062f", onInk: "#ffffff" },
   mug: { ink: "#00a3e4", onInk: "#14161a" },
   cartes: { ink: "#e5007d", onInk: "#ffffff" },
   dames: { ink: "#ffdd00", onInk: "#14161a" },
+  ludo: { ink: "#0b8f4d", onInk: "#ffffff" },
 }
-export type PrintItem = "mug" | "mugqr" | "cartes" | "dames"
-export const PRINT_ITEMS: Record<PrintItem, { name: string; price: number; product: PrintProduct }> = {
+export type PrintItem = "amour" | "duo" | "union" | "mug" | "mugqr" | "cartes" | "cartesqr" | "dames" | "ludo"
+export const PRINT_ITEMS: Record<PrintItem, { name: string; price: number | null; product: PrintProduct }> = {
+  amour: { name: "Tableau d'amour", price: null, product: "tableau" },
+  duo: { name: "Deux tableaux, un pour chacun", price: null, product: "tableau" },
+  union: { name: "Tableau d'union", price: null, product: "tableau" },
   mug: { name: "Mug simple", price: 3500, product: "mug" },
   mugqr: { name: "Mug avec QR code", price: 5000, product: "mug" },
   cartes: { name: "Jeu de cartes", price: 6500, product: "cartes" },
+  cartesqr: { name: "Jeu de cartes avec QR code", price: null, product: "cartes" },
   dames: { name: "Jeu de dames", price: 10000, product: "dames" },
+  ludo: { name: "Jeu de ludo", price: null, product: "ludo" },
 }
+/** Les objets dont le QR code peut ouvrir une conversation Yes ABMCY. */
+export const EMOTION_TABLEAUX: PrintItem[] = ["amour", "duo", "union"]
 /** Couleurs du QR code : toutes assez foncees pour rester lisibles au telephone. */
 export const QR_COLORS = [
   { name: "Noir", value: "#14161a" },
@@ -77,6 +95,10 @@ interface PrintContent {
 
 export interface PrintPage extends PrintContent {
   reponses: PrintPublicReply[]
+  /** Vrai quand le QR ouvre aussi une conversation Yes ABMCY. */
+  conversation?: boolean
+  /** Prenoms des personnes de la conversation (jamais leurs e-mails). */
+  personnes?: string[]
 }
 
 export interface PrintOwnerPage extends PrintContent {
@@ -93,7 +115,7 @@ export const printUrl = (code: string) => `${PUBLIC_PROFILE_URL}/m/${code}`
 export const printDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Dakar" })
 
-/** Appel au serveur MAHU PRINT depuis le navigateur (proxy /api/backend). */
+/** Appel au serveur MAHU Emotion+ depuis le navigateur (proxy /api/backend). */
 export async function printFetch<T>(path: string, options: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
   let response: Response
   try {
@@ -127,7 +149,12 @@ export const PRINT_WHATSAPP = "221769047999"
 export const PRINT_WHATSAPP_LABEL = "+221 76 904 79 99"
 export const printWaLink = (text: string) => `https://wa.me/${PRINT_WHATSAPP}?text=${encodeURIComponent(text)}`
 
-// Page d'exemple (/m/exemple) : ouverte depuis /print, rien n'est enregistre.
+export const EMOTION_NAME = "MAHU Émotion+"
+/** La conversation d'un tableau, dans l'appli Yes ABMCY (yes.abmcy.com/e/<code>). */
+export const YES_APP_URL = "https://yes.abmcy.com"
+export const yesBoardUrl = (code: string) => `${YES_APP_URL}/e/${code}`
+
+// Page d'exemple (/m/exemple) : ouverte depuis /emotion, rien n'est enregistre.
 export const PRINT_DEMO: PrintPage = {
   code: "exemple",
   type: "mug",

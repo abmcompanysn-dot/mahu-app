@@ -82,7 +82,7 @@ export async function previewFile(source: HTMLCanvasElement | SVGSVGElement, bac
     ctx.fillStyle = ink
     ctx.font = "800 46px Gabarito, Arial, sans-serif"
     ctx.textAlign = "center"
-    ctx.fillText("MAHU PRINT", W / 2, H + 44)
+    ctx.fillText("MAHU ÉMOTION+", W / 2, H + 44)
   }
   if (source instanceof HTMLCanvasElement) {
     compose(source, Math.round((W * source.height) / source.width))

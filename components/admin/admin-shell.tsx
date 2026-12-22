@@ -20,7 +20,7 @@ const NAV_ITEMS = [
   { href: "/admin/cartes-sans-compte", label: "Cartes sans compte", icon: Store },
   { href: "/admin/announcements", label: "Annonces", icon: Megaphone },
   { href: "/admin/payme", label: "MAHU PAYME", icon: HandCoins },
-  { href: "/admin/print", label: "MAHU PRINT", icon: Gift },
+  { href: "/admin/print", label: "MAHU Émotion+", icon: Gift },
   { href: "/admin/cards", label: "Cartes & revendeurs", icon: IdCard },
   { href: "/admin/cartes-etudiants", label: "Cartes etudiants", icon: GraduationCap },
   { href: "/admin/cartes-bu-bees", label: "Generateur Bu Bees", icon: Printer },

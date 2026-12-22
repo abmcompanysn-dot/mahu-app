@@ -273,6 +273,23 @@
   overflow: hidden;
 }
 
+/* ---- conversation Yes ABMCY du tableau ---- */
+.chat {
+  margin-top: 22px;
+  padding: clamp(26px, 7vw, 44px) clamp(22px, 7vw, 44px);
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--c) 12%, var(--paper));
+  border: 1.5px solid color-mix(in oklab, var(--c) 40%, #d9cfc6);
+}
+.kicker {
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--deep);
+}
+
 /* ---- reponses affichees ---- */
 .replies {
   margin-top: 34px;

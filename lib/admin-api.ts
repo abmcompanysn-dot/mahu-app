@@ -345,7 +345,13 @@ export interface PaymePage {
 
 export type PaymePageInput = Partial<Pick<PaymePage, "slug" | "nom" | "sousTitre" | "urlPhoto" | "couleurTheme" | "paiementsJson">>
 
-// Gadget MAHU PRINT (mug, tableau, carte...), avec ou sans QR code vers /m/<code>
+/** Une personne de la conversation Yes ABMCY d'un tableau MAHU Emotion+. */
+export interface PrintMembre {
+  nom: string
+  email: string
+}
+
+// Objet MAHU Emotion+ (tableau, mug, jeu...), avec ou sans QR code vers /m/<code>
 export interface PrintGadget {
   id: string
   code: string
@@ -365,12 +371,16 @@ export interface PrintGadget {
   mots: PrintMot[] | null
   reponsesOuvertes: boolean
   emailAvis: string
+  /** Conversation Yes ABMCY : qui y entre, son groupe, et l'autre tableau d'un duo. */
+  membres: PrintMembre[] | null
+  yesGroupId: string
+  yesRelie: string
   createdAt: string
   reponses: number
   nonLues: number
 }
 
-export type PrintGadgetInput = Partial<Omit<PrintGadget, "id" | "code" | "createdAt" | "reponses" | "nonLues">>
+export type PrintGadgetInput = Partial<Omit<PrintGadget, "id" | "code" | "createdAt" | "reponses" | "nonLues" | "membres" | "yesGroupId" | "yesRelie">>
 
 export const adminApi = {
   login: async (email: string, password: string) => {
@@ -614,6 +624,13 @@ export const adminApi = {
 
   resetPrintSecret: (token: string, id: string) =>
     request<{ secret: string }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/secret`, token, { method: "POST" }),
+
+  // Cree ou met a jour la conversation Yes ABMCY de l'objet ; « avec » = code ou lien du deuxieme tableau.
+  linkPrintYes: (token: string, id: string, data: { membres: PrintMembre[]; avec?: string }) =>
+    request<{ gadget: PrintGadget }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/yes`, token, { method: "POST", body: JSON.stringify(data) }),
+
+  unlinkPrintYes: (token: string, id: string) =>
+    request<{ gadget: PrintGadget }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/yes`, token, { method: "DELETE" }),
 
   listPrintReplies: (token: string, id: string) =>
     request<{ reponses: PrintReply[] }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/replies`, token),

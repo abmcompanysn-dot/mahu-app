@@ -170,6 +170,12 @@ func main() {
 	protected.Handle("POST /api/admin/print-gadgets/{id}/secret", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		deps.AdminResetPrintSecret(w, r, r.PathValue("id"))
 	})))
+	protected.Handle("POST /api/admin/print-gadgets/{id}/yes", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminLinkPrintYes(w, r, r.PathValue("id"))
+	})))
+	protected.Handle("DELETE /api/admin/print-gadgets/{id}/yes", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminUnlinkPrintYes(w, r, r.PathValue("id"))
+	})))
 	protected.Handle("GET /api/admin/print-gadgets/{id}/replies", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		deps.AdminListPrintReplies(w, r, r.PathValue("id"))
 	})))
