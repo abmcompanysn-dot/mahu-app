@@ -30,6 +30,11 @@ var (
 	limitPrintReplyIP = attemptLimit{"print-reply-ip", 20, 10 * time.Minute}
 	limitPrintReply   = attemptLimit{"print-reply", 200, time.Hour}
 	limitPrintNotice  = attemptLimit{"print-notice", 1, 30 * time.Minute}
+
+	// Commandes MAHU Emotion+ (print_orders.go) : quelques-unes par visiteur,
+	// et un plafond general contre un robot qui changerait d'adresse.
+	limitPrintOrderIP = attemptLimit{"print-order-ip", 6, time.Hour}
+	limitPrintOrder   = attemptLimit{"print-order", 120, time.Hour}
 )
 
 func (l attemptLimit) key(id string) string { return "ratelimit:" + l.scope + ":" + id }

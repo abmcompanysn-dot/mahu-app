@@ -159,6 +159,10 @@ func main() {
 		deps.AdminDeletePaymePage(w, r, r.PathValue("id"))
 	})))
 	// MAHU PRINT : objets imprimes (mug, tableau, carte...) et page de mots /m/<code>.
+	protected.Handle("GET /api/admin/print-orders", adminOnly(http.HandlerFunc(deps.AdminListPrintOrders)))
+	protected.Handle("PATCH /api/admin/print-orders/{id}", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		deps.AdminUpdatePrintOrder(w, r, r.PathValue("id"))
+	})))
 	protected.Handle("GET /api/admin/print-gadgets", adminOnly(http.HandlerFunc(deps.AdminListPrintGadgets)))
 	protected.Handle("POST /api/admin/print-gadgets", adminOnly(http.HandlerFunc(deps.AdminCreatePrintGadget)))
 	protected.Handle("PATCH /api/admin/print-gadgets/{id}", adminOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -186,6 +190,7 @@ func main() {
 		deps.AdminDeletePrintReply(w, r, r.PathValue("id"), r.PathValue("reply"))
 	})))
 	// Sans compte : l'adresse du QR pour lire et repondre, le code secret pour modifier.
+	protected.HandleFunc("POST /api/print/orders", deps.SubmitPrintOrder)
 	protected.HandleFunc("GET /api/print/{code}", func(w http.ResponseWriter, r *http.Request) {
 		deps.GetPrintPage(w, r, r.PathValue("code"))
 	})

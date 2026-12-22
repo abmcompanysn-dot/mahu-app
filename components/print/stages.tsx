@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode, type Ref } from "react"
 import QRCode from "qrcode"
 import { PRINT_DEMO, printUrl } from "@/lib/print"
-import { PersoArt, type Perso } from "./perso"
+import { PersoArt, SCENE_SRC, type Perso, type Scene } from "./perso"
 import { placePhoto, type Photo } from "./photo"
 import styles from "./shop.module.css"
 
@@ -78,17 +78,11 @@ const Checks = ({ w, h }: { w: number; h: number }) => (
   </svg>
 )
 
-function Family({ w, h }: { w: number; h: number }) {
-  return (
-    <svg width={w} height={h} viewBox="0 0 300 200" preserveAspectRatio="xMidYMax slice">
-      <rect width="300" height="200" fill="#ffdd00" />
-      <circle cx="150" cy="110" r="104" fill="#fff" opacity=".55" />
-      <svg x="-8" y="6" width="190" height="190" viewBox="0 0 200 200" overflow="visible"><PersoArt who="papa" /></svg>
-      <svg x="118" y="10" width="190" height="190" viewBox="0 0 200 200" overflow="visible"><PersoArt who="maman" /></svg>
-      <svg x="97" y="106" width="106" height="106" viewBox="0 0 200 200" overflow="visible"><PersoArt who="fille" /></svg>
-    </svg>
-  )
+/** Une photo d'exemple de groupe (le couple, la famille) qui remplit la fenetre. */
+function Group({ what, w, h }: { what: Scene; w: number; h: number }) {
+  return <image href={SCENE_SRC[what]} width={w} height={h} preserveAspectRatio="xMidYMid slice" />
 }
+const Family = ({ w, h }: { w: number; h: number }) => <Group what="couple" w={w} h={h} />
 
 /** Points de trame d'imprimerie, qui diminuent vers le haut. */
 function Halftone() {
@@ -348,23 +342,12 @@ const TH = 384
 
 /** Le dessin du tableau sans photo : le couple, la famille, ou une personne. */
 function TableauArt({ id, kind, w, h }: { id: "tableau" | "tableau2"; kind: TableauKind; w: number; h: number }) {
-  if (kind === "union") return <Family w={w} h={h} />
-  if (kind === "duo") {
-    const art = PERSO[id]!
-    return (
-      <svg width={w} height={h} viewBox="0 0 300 200" preserveAspectRatio="xMidYMax slice">
-        <rect width="300" height="200" fill={art.bg} />
-        <circle cx="150" cy="112" r="96" fill="#fff" opacity=".5" />
-        <svg x="55" y="4" width="196" height="196" viewBox="0 0 200 200" overflow="visible"><PersoArt who={art.who} /></svg>
-      </svg>
-    )
-  }
+  if (kind === "union") return <Group what="famille" w={w} h={h} />
+  if (kind === "amour") return <Group what="couple" w={w} h={h} />
+  const art = PERSO[id]!
   return (
-    <svg width={w} height={h} viewBox="0 0 300 200" preserveAspectRatio="xMidYMax slice">
-      <rect width="300" height="200" fill="#ffd3e0" />
-      <path d="M150 182C64 124 40 88 40 58c0-26 20-44 44-44 26 0 42 16 66 40 24-24 40-40 66-40 24 0 44 18 44 44 0 30-24 66-110 124z" fill="#fff" opacity=".6" />
-      <svg x="-2" y="8" width="186" height="186" viewBox="0 0 200 200" overflow="visible"><PersoArt who="papa" /></svg>
-      <svg x="116" y="12" width="186" height="186" viewBox="0 0 200 200" overflow="visible"><PersoArt who="maman" /></svg>
+    <svg width={w} height={h} viewBox="0 20 200 133" preserveAspectRatio="xMidYMid slice">
+      <PersoArt who={art.who} />
     </svg>
   )
 }

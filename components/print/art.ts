@@ -3,21 +3,31 @@
 // Les cotes des cartes sont les memes que dans stages.tsx (224 x 330).
 import QRCode from "qrcode"
 import { PRINT_DEMO, printUrl } from "@/lib/print"
-import { persoImage, type Perso } from "./perso"
+import { persoImage, sceneImage, type Perso, type Scene } from "./perso"
 import { placePhoto, type Photo } from "./photo"
 import { CAMPS, CARDS, LUDO_CAMPS, LUDO_HOME, LUDO_PATHS, LUDO_TRACK, PERSO, SUITS, type CampId, type SlotId, type TableauKind } from "./stages"
 
 type G = CanvasRenderingContext2D
-export type Persos = Record<Perso, HTMLImageElement>
+export type Persos = Record<Perso | Scene, HTMLImageElement>
 const K = "#14161a"
 
 export async function loadArt(font: string): Promise<Persos> {
   const names: Perso[] = ["papa", "maman", "fils", "fille"]
-  const [images] = await Promise.all([
+  const scenes: Scene[] = ["couple", "famille"]
+  const [images, groups] = await Promise.all([
     Promise.all(names.map(persoImage)),
+    Promise.all(scenes.map(sceneImage)),
     Promise.all(["800 40px", "700 40px"].map((f) => document.fonts.load(`${f} ${font}`))).catch(() => undefined),
   ])
-  return Object.fromEntries(names.map((n, i) => [n, images[i]])) as Persos
+  return { ...Object.fromEntries(names.map((n, i) => [n, images[i]])), ...Object.fromEntries(scenes.map((n, i) => [n, groups[i]])) } as Persos
+}
+
+/** Une photo d'exemple qui couvre tout le rectangle, centree (un peu vers le haut). */
+function coverImage(g: G, img: HTMLImageElement, x: number, y: number, w: number, h: number, fy = 0.4) {
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight)
+  const iw = img.naturalWidth * k
+  const ih = img.naturalHeight * k
+  g.drawImage(img, x + (w - iw) / 2, y + (h - ih) * fy, iw, ih)
 }
 
 function round(g: G, x: number, y: number, w: number, h: number, r: number) {
@@ -227,17 +237,7 @@ export function drawMug(g: G, photo: Photo | undefined, phrase: string, qr: stri
   if (photo) {
     portrait(g, "mug", photo, persos, x, y, w, h)
   } else {
-    g.fillStyle = "#ffdd00"
-    g.fillRect(x, y, w, h)
-    g.fillStyle = "rgba(255,255,255,.55)"
-    g.beginPath()
-    g.arc(W / 2, y + h * 0.58, h * 0.5, 0, Math.PI * 2)
-    g.fill()
-    const u = h / 200
-    const put = (who: Perso, px: number, py: number, s: number) => g.drawImage(persos[who], W / 2 + px * u, y + py * u, s * u, s * u)
-    put("papa", -152, 8, 190)
-    put("maman", -32, 12, 190)
-    put("fille", -53, 106, 106)
+    coverImage(g, persos.couple, x, y, w, h, 0.3)
   }
   g.restore()
   if (qr) {
@@ -262,33 +262,9 @@ export function drawTableau(g: G, id: "tableau" | "tableau2", kind: TableauKind,
     portrait(g, id, photo, persos, 0, 0, W, H)
   } else {
     const art = PERSO[id]!
-    g.fillStyle = kind === "union" ? "#ffdd00" : kind === "amour" ? "#ffd3e0" : art.bg
-    g.fillRect(0, 0, W, H)
-    g.fillStyle = "rgba(255,255,255,.55)"
-    const u = H / 200
-    if (kind === "amour") {
-      g.save()
-      g.translate(W / 2, H * 0.12)
-      g.scale(u * 1.0, u * 1.0)
-      g.translate(-150, 0)
-      g.fill(new Path2D("M150 170C64 112 40 76 40 46c0-26 20-44 44-44 26 0 42 16 66 40 24-24 40-40 66-40 24 0 44 18 44 44 0 30-24 66-110 124z"))
-      g.restore()
-    } else {
-      g.beginPath()
-      g.arc(W / 2, H * 0.56, H * 0.48, 0, Math.PI * 2)
-      g.fill()
-    }
-    const put = (who: keyof Persos, px: number, py: number, size: number) => g.drawImage(persos[who], W / 2 + px * u, py * u, size * u, size * u)
-    if (kind === "amour") {
-      put("papa", -152, 8, 186)
-      put("maman", -34, 12, 186)
-    } else if (kind === "union") {
-      put("papa", -158, 6, 190)
-      put("maman", -32, 10, 190)
-      put("fille", -53, 106, 106)
-    } else {
-      put(art.who, -95, 4, 196)
-    }
+    if (kind === "amour") coverImage(g, persos.couple, 0, 0, W, H, 0.3)
+    else if (kind === "union") coverImage(g, persos.famille, 0, 0, W, H, 0.2)
+    else coverImage(g, persos[art.who], 0, 0, W, H, 0.3)
   }
   const shade = g.createLinearGradient(0, H * 0.45, 0, H)
   shade.addColorStop(0, "rgba(0,0,0,0)")

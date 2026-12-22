@@ -21,6 +21,7 @@ const NAV_ITEMS = [
   { href: "/admin/announcements", label: "Annonces", icon: Megaphone },
   { href: "/admin/payme", label: "MAHU PAYME", icon: HandCoins },
   { href: "/admin/print", label: "MAHU Émotion+", icon: Gift },
+  { href: "/admin/print/commandes", label: "Commandes Émotion+", icon: ShoppingBag },
   { href: "/admin/cards", label: "Cartes & revendeurs", icon: IdCard },
   { href: "/admin/cartes-etudiants", label: "Cartes etudiants", icon: GraduationCap },
   { href: "/admin/cartes-bu-bees", label: "Generateur Bu Bees", icon: Printer },
@@ -62,7 +63,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <nav className="border-b border-border/50 bg-card/30 backdrop-blur-xl sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 md:px-6 flex items-center gap-1 overflow-x-auto">
           {NAV_ITEMS.map((item) => {
-            const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href + "/"))
+            // Le lien le plus precis gagne : /admin/print/commandes n'allume pas aussi /admin/print.
+            const matches = (href: string) => pathname === href || (href !== "/admin" && pathname.startsWith(href + "/"))
+            const active = matches(item.href) && !NAV_ITEMS.some((o) => o.href.length > item.href.length && matches(o.href))
             return (
               <Link
                 key={item.href}

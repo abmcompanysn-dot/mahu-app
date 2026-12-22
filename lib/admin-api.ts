@@ -346,6 +346,23 @@ export interface PaymePage {
 export type PaymePageInput = Partial<Pick<PaymePage, "slug" | "nom" | "sousTitre" | "urlPhoto" | "couleurTheme" | "paiementsJson">>
 
 /** Une personne de la conversation Yes ABMCY d'un tableau MAHU Emotion+. */
+export type PrintOrderStatut = "nouvelle" | "confirmee" | "livree" | "annulee"
+export interface PrintOrder {
+  _id: string
+  numero: string
+  lignes: { article: string; nom: string; quantite: number; prixUnitaire?: number }[]
+  total: number
+  devis: boolean
+  nom: string
+  telephone: string
+  ville: string
+  date: string
+  message: string
+  statut: PrintOrderStatut
+  note: string
+  createdAt: string
+}
+
 export interface PrintMembre {
   nom: string
   email: string
@@ -628,6 +645,12 @@ export const adminApi = {
   // Cree ou met a jour la conversation Yes ABMCY de l'objet ; « avec » = code ou lien du deuxieme tableau.
   linkPrintYes: (token: string, id: string, data: { membres: PrintMembre[]; avec?: string }) =>
     request<{ gadget: PrintGadget }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/yes`, token, { method: "POST", body: JSON.stringify(data) }),
+
+  listPrintOrders: (token: string) =>
+    request<{ orders: PrintOrder[] }>(`${ADMIN_BASE_URL}/print-orders`, token),
+
+  updatePrintOrder: (token: string, id: string, data: { statut?: PrintOrderStatut; note?: string }) =>
+    request<{ success: boolean }>(`${ADMIN_BASE_URL}/print-orders/${id}`, token, { method: "PATCH", body: JSON.stringify(data) }),
 
   unlinkPrintYes: (token: string, id: string) =>
     request<{ gadget: PrintGadget }>(`${ADMIN_BASE_URL}/print-gadgets/${id}/yes`, token, { method: "DELETE" }),

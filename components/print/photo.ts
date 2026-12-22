@@ -68,6 +68,31 @@ export function placePhoto(p: Photo, w: number, h: number) {
   }
 }
 
+/**
+ * Un SVG lu comme image ne charge aucun fichier : les photos d'exemple du site
+ * (/emotion/...) y sont donc recopiees en data: avant l'export.
+ */
+async function inlineImages(svg: SVGSVGElement) {
+  const cache = new Map<string, Promise<string>>()
+  const toData = (src: string) =>
+    fetch(src)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((blob) => new Promise<string>((done, fail) => {
+        const reader = new FileReader()
+        reader.onload = () => done(String(reader.result))
+        reader.onerror = () => fail(reader.error)
+        reader.readAsDataURL(blob)
+      }))
+  await Promise.all(
+    Array.from(svg.querySelectorAll("image")).map(async (img) => {
+      const src = img.getAttribute("href") || ""
+      if (!src.startsWith("/")) return
+      if (!cache.has(src)) cache.set(src, toData(src))
+      img.setAttribute("href", await cache.get(src)!.catch(() => ""))
+    }),
+  )
+}
+
 /** Image a garder ou a partager : l'apercu 3D, ou le dessin plat s'il n'y a pas de 3D. */
 export async function previewFile(source: HTMLCanvasElement | SVGSVGElement, background: string, ink: string, name: string): Promise<File> {
   const W = 1440
@@ -92,6 +117,7 @@ export async function previewFile(source: HTMLCanvasElement | SVGSVGElement, bac
     const copy = source.cloneNode(true) as SVGSVGElement
     copy.setAttribute("width", String(W))
     copy.setAttribute("height", String(H))
+    await inlineImages(copy)
     const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: "image/svg+xml" }))
     try {
       compose(await loadImage(url), H)

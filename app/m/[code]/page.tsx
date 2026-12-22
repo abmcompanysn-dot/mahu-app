@@ -2,7 +2,7 @@ import { cache } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { MessageView } from "@/components/print/message-view"
-import { PRINT_CODE, PRINT_DEMO, type PrintPage } from "@/lib/print"
+import { PRINT_CODE, printDemo, type PrintPage } from "@/lib/print"
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:4000"
 const SERVICE_API_KEY = process.env.BACKEND_API_KEY || ""
@@ -19,7 +19,8 @@ export const metadata: Metadata = {
 
 // null = page inconnue ou en pause ; une panne du serveur passe par error.tsx.
 const getPage = cache(async (code: string): Promise<PrintPage | null> => {
-  if (code === PRINT_DEMO.code) return PRINT_DEMO
+  const demo = printDemo(code)
+  if (demo) return demo
   if (!PRINT_CODE.test(code)) return null
   const response = await fetch(new URL(`/api/print/${code}`, BACKEND_URL), {
     headers: { "x-api-key": SERVICE_API_KEY },

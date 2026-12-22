@@ -174,3 +174,49 @@ export const PRINT_DEMO: PrintPage = {
   reponsesOuvertes: true,
   reponses: [{ nom: "Tata Aïssatou", texte: "J'ai ri, puis j'ai pleuré. Gardez ce mug précieusement.", createdAt: "2026-12-12T10:00:00Z" }],
 }
+
+// Tableau d'exemple (/m/amour) : le QR code des photos du site y mene. Rien
+// n'est enregistre ; le bouton de la conversation montre la demonstration.
+export const PRINT_DEMO_TABLEAU: PrintPage = {
+  code: "amour",
+  type: "tableau-amour",
+  pour: "Fatou",
+  de: "Moussa",
+  titre: "Fatou & Moussa",
+  urlPhoto: "/emotion/couple.jpg",
+  couleurTheme: "#d3062f",
+  mots: [
+    {
+      titre: "Le jour où tout a commencé",
+      texte:
+        "Tu te souviens de la Corniche, ce soir de juin ? Tu riais si fort que les vendeurs de café Touba se retournaient. Moi, je savais déjà.\n\nCe tableau, c'est notre maison à nous. Chaque fois que tu passes devant, scanne-le et écris-moi : un mot, un souvenir, une bêtise. Je réponds toujours.",
+    },
+  ],
+  reponsesOuvertes: true,
+  reponses: [{ nom: "Fatou", texte: "Je l'ai accroché au salon. Tout le monde veut le même !", createdAt: "2026-12-20T18:30:00Z" }],
+  conversation: true,
+  personnes: ["Fatou", "Moussa"],
+}
+
+const DEMOS = [PRINT_DEMO, PRINT_DEMO_TABLEAU]
+/** La page d'exemple de ce code, s'il en est une. */
+export const printDemo = (code: string) => DEMOS.find((d) => d.code === code)
+
+// ---- commande en ligne (/emotion#commander) ----
+
+export interface PrintOrderLine {
+  article: PrintItem
+  quantite: number
+}
+export interface PrintOrderResult {
+  numero: string
+  total: number
+  devis: boolean
+}
+/** Brouillon envoye par la boutique au formulaire de commande. */
+export interface PrintOrderDraft {
+  lignes: PrintOrderLine[]
+  details: string
+}
+export const ORDER_EVENT = "emotion:commande"
+

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { ReplyForm } from "@/components/print/reply-form"
 import { letterFont } from "@/components/print/fonts"
-import { EMOTION_NAME, PRINT_DEMO, printColor, printDate, yesBoardUrl, type PrintPage } from "@/lib/print"
+import { EMOTION_NAME, printColor, printDate, printDemo, yesBoardUrl, type PrintPage } from "@/lib/print"
 import { optimizedImage } from "@/lib/image"
 import styles from "./message.module.css"
 
@@ -15,7 +15,7 @@ const paragraphs = (texte: string) => texte.split(/\n{2,}/).filter((p) => p.trim
 const together = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} et ${names[names.length - 1]}`)
 
 export function MessageView({ page }: { page: PrintPage }) {
-  const demo = page.code === PRINT_DEMO.code
+  const demo = !!printDemo(page.code)
   const mots = page.mots || []
   const initial = (page.pour || page.titre || "M").trim().charAt(0).toUpperCase()
 
@@ -72,7 +72,11 @@ export function MessageView({ page }: { page: PrintPage }) {
               Ce tableau ouvre une conversation privée dans Yes ABMCY, la messagerie d&apos;ABMCY. Seules les personnes du tableau y entrent :
               connectez-vous avec l&apos;adresse e-mail que vous avez donnée à MAHU. Pas d&apos;application à installer.
             </p>
-            <a className={`${styles.button} mt-5 font-sans`} href={yesBoardUrl(page.code)} rel="noopener">Ouvrir la conversation</a>
+            {demo ? (
+              <Link className={`${styles.button} mt-5 font-sans`} href="/emotion#conversation">Voir la conversation d&apos;exemple</Link>
+            ) : (
+              <a className={`${styles.button} mt-5 font-sans`} href={yesBoardUrl(page.code)} rel="noopener">Ouvrir la conversation</a>
+            )}
           </section>
         )}
 

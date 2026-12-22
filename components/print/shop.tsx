@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { Component, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
-import { PRINT_ITEMS, PRINT_PRODUCTS, PRINT_DEMO, QR_COLORS, prix, printWaLink, type PrintItem, type PrintProduct } from "@/lib/print"
+import { ORDER_EVENT, PRINT_ITEMS, PRINT_PRODUCTS, PRINT_DEMO, QR_COLORS, prix, printWaLink, type PrintItem, type PrintOrderDraft, type PrintProduct } from "@/lib/print"
 import { placePhoto, previewFile, readPhoto, type Photo } from "./photo"
 import {
   CAMPS, CartesStage, DamesStage, LUDO_CAMPS, LudoStage, MugStage, Portrait, Stage, TABLEAU_TITLE, TableauStage, pionPhoto, pionSlots,
@@ -149,6 +149,14 @@ function orderText(qty: Record<PrintItem, number>, photos: Photos, names: Names,
   const quoted = ITEMS.some((i) => qty[i] && PRINT_ITEMS[i].price === null)
   lines.push(quoted ? `\nTotal : ${total ? `${prix(total)} FCFA, plus ` : ""}le prix des objets sur devis` : `\nTotal : ${prix(total)} FCFA`, "\nJe vous envoie mes photos ici.")
   return lines.join("\n")
+}
+
+/** Envoie le panier au formulaire de commande de la page, puis y descend. */
+function orderOnline(qty: Record<PrintItem, number>, text: string) {
+  const details = text.split("\n").slice(1).filter((l) => l.trim() && !l.startsWith("Total") && !l.startsWith("\nTotal") && !l.includes("Je vous envoie mes photos")).map((l) => l.trim()).join("\n")
+  const draft: PrintOrderDraft = { lignes: ITEMS.filter((i) => qty[i] > 0).map((i) => ({ article: i, quantite: qty[i] })), details }
+  window.dispatchEvent(new CustomEvent(ORDER_EVENT, { detail: draft }))
+  document.getElementById("commander")?.scrollIntoView({ behavior: "smooth", block: "start" })
 }
 
 const totalOf = (qty: Record<PrintItem, number>) => ITEMS.reduce((sum, i) => sum + qty[i] * (PRINT_ITEMS[i].price ?? 0), 0)
@@ -347,11 +355,11 @@ export function PrintShop({ font }: { font: string }) {
     >
       <i key={`encre-${product}`} className={styles.flood} aria-hidden="true" />
       <div className={styles.head}>
-        <h1 key={item} aria-label={HEADLINES[item]}>
+        <h2 key={item} aria-label={HEADLINES[item]}>
           {(HEADLINES[item] ?? "").split(" ").map((word, i) => (
             <span key={i} aria-hidden="true"><span style={{ animationDelay: `${i * 55}ms` }}>{word}</span> </span>
           ))}
-        </h1>
+        </h2>
         <p>Mettez vos photos, tournez l&apos;objet avec le doigt, commandez. C&apos;est imprimé à Dakar.</p>
         <div className={styles.tabs} role="radiogroup" aria-label="Le produit">
           {ORDER.map((p) => {
@@ -518,7 +526,10 @@ export function PrintShop({ font }: { font: string }) {
       <div className={styles.pay}>
         <p className={styles.total}><span>Total</span><b>{quoted ? (total ? `${prix(total)} FCFA + devis` : "Sur devis") : `${prix(total)} FCFA`}</b></p>
         {count > 0 ? (
-          <a className={styles.order} href={printWaLink(orderText(qty, photos, names, phrase, story, qrColor))} target="_blank" rel="noopener noreferrer">Commander sur WhatsApp</a>
+          <div className={styles.orderWays}>
+            <a className={styles.waLink} href={printWaLink(orderText(qty, photos, names, phrase, story, qrColor))} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <button type="button" className={styles.order} onClick={() => orderOnline(qty, orderText(qty, photos, names, phrase, story, qrColor))}>Commander</button>
+          </div>
         ) : (
           <span className={styles.order} aria-disabled="true">Ajoutez un produit</span>
         )}

@@ -2,17 +2,20 @@ import type { Metadata, Viewport } from "next"
 import Link from "next/link"
 import { Gabarito } from "next/font/google"
 import { letterFont } from "@/components/print/fonts"
-import { PersoArt } from "@/components/print/perso"
+import { LetterDemo } from "@/components/print/letter-demo"
+import { OrderForm } from "@/components/print/order-form"
 import { PrintShop } from "@/components/print/shop"
 import { EMOTION_NAME, PRINT_DEMO, PRINT_ITEMS, PRINT_WHATSAPP_LABEL, prix, printWaLink } from "@/lib/print"
 import styles from "@/components/print/shop.module.css"
+import e from "@/components/print/emotion.module.css"
 
 const gabarito = Gabarito({ subsets: ["latin", "latin-ext"] })
 
 const { mug, mugqr, cartes, dames } = PRINT_ITEMS
 const MOTTO = "Laissez-vous des émotions. Laissez-vous des souvenirs."
 const title = `${EMOTION_NAME} · Tableaux QR pour vous écrire, mugs et jeux avec vos photos`
-const description = `${MOTTO} Tableaux d'amour et d'union avec un QR code pour vous écrire, mug ${prix(mug.price!)} FCFA, jeu de cartes ${prix(cartes.price!)} FCFA, jeu de dames ${prix(dames.price!)} FCFA, ludo avec vos photos. Imprimé à Dakar.`
+const description = `${MOTTO} Tableaux d'amour et d'union avec un QR code pour vous écrire, mug ${prix(mug.price!)} FCFA, jeu de cartes ${prix(cartes.price!)} FCFA, jeu de dames ${prix(dames.price!)} FCFA, ludo avec vos photos. Imprimé à Dakar, commande en ligne.`
+const OG = "/emotion/og.jpg"
 
 export const metadata: Metadata = {
   title,
@@ -21,97 +24,145 @@ export const metadata: Metadata = {
   keywords: "tableau personnalisé QR code Dakar, tableau d'amour, cadeau couple, cadeau mariage, mug personnalisé Dakar, jeu de cartes personnalisé, jeu de dames personnalisé, ludo personnalisé, cadeau photo famille",
   icons: { icon: [{ url: "/print/icon.svg", type: "image/svg+xml" }], apple: [{ url: "/print/icon-180.png", sizes: "180x180" }] },
   appleWebApp: { capable: false, title: EMOTION_NAME },
-  openGraph: { title, description, siteName: EMOTION_NAME, images: [{ url: "/print/og.jpg", width: 1200, height: 630, alt: "Un jeu de cartes MAHU avec les visages de la famille" }] },
-  twitter: { card: "summary_large_image", title, description, images: ["/print/og.jpg"] },
+  openGraph: { title, description, siteName: EMOTION_NAME, images: [{ url: OG, width: 1200, height: 630, alt: "Un couple tient son tableau d'amour MAHU Émotion+ avec leurs photos et un QR code" }] },
+  twitter: { card: "summary_large_image", title, description, images: [OG] },
 }
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" }
 
 const ORDER_OTHER = printWaLink(`Bonjour ${EMOTION_NAME}, je voudrais faire imprimer : `)
 
-const QUESTIONS = [
-  { q: "Qui peut lire nos messages du tableau ?", a: "Seulement les personnes du tableau. Chacune entre dans la conversation avec l'adresse e-mail que vous nous avez donnée. Quelqu'un d'autre peut scanner le QR code : il lit votre mot, mais il ne voit jamais la conversation." },
-  { q: "Faut-il installer une application ?", a: "Non. La conversation s'ouvre dans Yes ABMCY, directement dans le navigateur du téléphone. La première fois, on entre son adresse e-mail et le code reçu par e-mail ; ensuite le téléphone s'en souvient." },
-  { q: "Combien coûte un tableau ?", a: "Le prix dépend de la taille et du nombre de tableaux. Écrivez-nous sur WhatsApp avec la photo : nous vous donnons le prix et le délai." },
-  { q: "Mes photos vont-elles sur internet ?", a: "Non. L'aperçu se fait dans votre téléphone et rien n'est enregistré sur le site. Nous recevons vos photos seulement quand vous nous les envoyez sur WhatsApp." },
-  { q: "Je n'arrive pas à mettre mes photos, je fais comment ?", a: "Commandez quand même. Envoyez vos photos sur WhatsApp et dites-nous qui va où (le roi, la dame, les pions) : nous plaçons les photos pour vous." },
-  { q: "Qui peut lire la lettre du QR code ?", a: "Seulement les personnes qui ont l'objet ou son lien. L'adresse est tirée au hasard et Google ne la montre pas. Avec votre code secret, vous changez le texte, vous lisez les réponses, et vous mettez la page en pause si l'objet est perdu." },
+// Photos de la bande des emotions, et leur legende.
+const FEELINGS = [
+  { src: "joie", text: "La joie d'un anniversaire", r: -2 },
+  { src: "surprise", text: "La surprise en ouvrant le cadeau", r: 2 },
+  { src: "saut", text: "Le jour où elle a dit oui", r: -1 },
+  { src: "appel", text: "Le mot qu'on crie de loin", r: 2 },
+  { src: "complices", text: "Les fous rires entre sœurs", r: -2 },
+  { src: "fierte", text: "« Appelle-moi quand tu le vois ! »", r: 1 },
+  { src: "waouh", text: "Waouh… c'est nous, là ?", r: -1 },
+  { src: "musique", text: "La chanson de votre mariage", r: 2 },
+  { src: "bravo", text: "La fierté d'un diplôme", r: -2 },
 ]
 
 const KINDS = [
   {
     name: "Le tableau d'amour",
     text: "Un tableau, un couple. On scanne le QR code et on s'écrit à deux, comme dans une lettre qui ne finit jamais.",
-    bg: "#ffd3e0",
-    art: (
-      <>
-        <path d="M150 182C64 124 40 88 40 58c0-26 20-44 44-44 26 0 42 16 66 40 24-24 40-40 66-40 24 0 44 18 44 44 0 30-24 66-110 124z" fill="#fff" opacity=".6" />
-        <svg x="0" y="8" width="186" height="186" viewBox="0 0 200 200" overflow="visible"><PersoArt who="papa" /></svg>
-        <svg x="114" y="12" width="186" height="186" viewBox="0 0 200 200" overflow="visible"><PersoArt who="maman" /></svg>
-      </>
-    ),
+    img: "/emotion/tableau-couple.jpg",
+    alt: "Un couple tient son tableau d'amour avec leurs deux photos et un QR code",
+    tag: "Pour deux",
   },
   {
     name: "Un tableau pour chacun",
     text: "Deux tableaux, un chez chacun : les amoureux loin l'un de l'autre, une mère et son fils, deux sœurs. Les deux QR codes ouvrent la même conversation.",
-    bg: "#bfe9fb",
-    art: (
-      <>
-        <g transform="rotate(-6 82 88)">
-          <rect x="22" y="40" width="120" height="96" rx="4" fill="#241812" />
-          <svg x="31" y="49" width="102" height="78" viewBox="30 6 140 107" preserveAspectRatio="xMidYMin slice"><rect x="-50" width="300" height="220" fill="#ffd3e0" /><PersoArt who="maman" /></svg>
-        </g>
-        <g transform="rotate(6 218 88)">
-          <rect x="158" y="40" width="120" height="96" rx="4" fill="#241812" />
-          <svg x="167" y="49" width="102" height="78" viewBox="30 6 140 107" preserveAspectRatio="xMidYMin slice"><rect x="-50" width="300" height="220" fill="#ffdd00" /><PersoArt who="fils" /></svg>
-        </g>
-        <path d="M0 30C-26 12-34 0-34-12c0-10 8-18 18-18 8 0 12 5 16 10 4-5 8-10 16-10 10 0 18 8 18 18 0 12-8 24-34 42z" transform="translate(150 150) scale(.8)" fill="#d3062f" />
-      </>
-    ),
+    img: "/emotion/tableau-anniversaire.jpg",
+    alt: "Une jeune femme tient son tableau d'anniversaire avec sa photo et un QR code",
+    tag: "Un chez chacun",
+    pos: "50% 62%",
   },
   {
     name: "Le tableau d'union",
     text: "Pour un mariage ou toute une famille : jusqu'à 12 personnes s'écrivent sur le même tableau, les jours de fête comme les jours tristes.",
-    bg: "#ffdd00",
-    art: (
-      <>
-        <circle cx="150" cy="112" r="96" fill="#fff" opacity=".55" />
-        <svg x="-6" y="8" width="186" height="186" viewBox="0 0 200 200" overflow="visible"><PersoArt who="papa" /></svg>
-        <svg x="118" y="12" width="186" height="186" viewBox="0 0 200 200" overflow="visible"><PersoArt who="maman" /></svg>
-        <svg x="97" y="100" width="106" height="106" viewBox="0 0 200 200" overflow="visible"><PersoArt who="fille" /></svg>
-      </>
-    ),
+    img: "/emotion/tableau-famille.jpg",
+    alt: "Une famille tient son tableau d'union avec les photos de chacun et un QR code",
+    tag: "Jusqu'à 12",
   },
+]
+
+const GAMES = [
+  { name: "Le jeu de dames", text: "Chaque pion porte un visage : les bleus contre les roses, papa contre les enfants.", img: "/emotion/jeu-dames.jpg", alt: "Un jeu de dames dont les pions portent des photos de visages", price: `${prix(dames.price!)} FCFA` },
+  { name: "Le ludo", text: "Quatre camps, quatre couleurs, et une photo différente sur chaque pion si vous voulez.", img: "/emotion/jeu-ludo.jpg", alt: "Un plateau de ludo dont les pions portent des photos", price: "Sur devis" },
+  { name: "Le jeu de cartes", text: "Le roi, la dame, le valet et le joker ont vos visages. Avec un QR code au dos, si vous voulez.", img: "/emotion/jeu-cartes.jpg", alt: "Quatre cartes à jouer avec les visages de la famille", price: `${prix(cartes.price!)} FCFA` },
+]
+
+const QUESTIONS = [
+  { q: "Comment je commande ?", a: "Avec le formulaire « Commander » en bas de la page, ou depuis la boutique avec vos photos. Vous recevez un numéro de commande ; nous vous appelons pour confirmer le prix, le délai et la livraison, puis vous envoyez vos photos sur WhatsApp avec ce numéro." },
+  { q: "Le QR code des photos marche vraiment ?", a: "Oui. Scannez le QR code d'un des tableaux en photo sur cette page : il ouvre la lettre d'exemple de Fatou et Moussa, comme le fera le vôtre." },
+  { q: "Qui peut lire nos messages du tableau ?", a: "Seulement les personnes du tableau. Chacune entre dans la conversation avec l'adresse e-mail que vous nous avez donnée. Quelqu'un d'autre peut scanner le QR code : il lit votre mot, mais il ne voit jamais la conversation." },
+  { q: "Faut-il installer une application ?", a: "Non. La lettre et la conversation s'ouvrent dans le navigateur du téléphone. Pour la conversation (Yes ABMCY), on entre la première fois son adresse e-mail et le code reçu ; ensuite le téléphone s'en souvient." },
+  { q: "Combien coûte un tableau ?", a: "Le prix dépend de la taille et du nombre de tableaux. Commandez en ligne ou écrivez-nous sur WhatsApp : nous vous donnons le prix et le délai." },
+  { q: "Mes photos vont-elles sur internet ?", a: "Non. L'aperçu se fait dans votre téléphone et rien n'est enregistré sur le site. Nous recevons vos photos seulement quand vous nous les envoyez sur WhatsApp." },
+  { q: "Qui peut lire la lettre du QR code ?", a: "Seulement les personnes qui ont l'objet ou son lien. L'adresse est tirée au hasard et Google ne la montre pas. Avec votre code secret, vous changez le texte, vous lisez les réponses, et vous mettez la page en pause si l'objet est perdu." },
 ]
 
 const Mark = () => (
   <svg viewBox="0 0 2 2" aria-hidden="true"><path fill="#00a3e4" d="M0 0h1v1H0z" /><path fill="#e5007d" d="M1 0h1v1H1z" /><path fill="#ffdd00" d="M0 1h1v1H0z" /><path fill="#d3062f" d="M1 1h1v1H1z" /></svg>
 )
 
+/* eslint-disable @next/next/no-img-element */
 export default function EmotionPage() {
   const demo = PRINT_DEMO.mots![0]
   return (
     <main className={`${styles.page} ${gabarito.className}`}>
       <header className={styles.bar}>
-        <a href="#creer" className={styles.brand}><Mark />{EMOTION_NAME}</a>
-        <a href="#ecrire" className={styles.wide}>S&apos;écrire</a>
+        <a href="#accueil" className={styles.brand}><Mark />{EMOTION_NAME}</a>
+        <a href="#ecrire" className={styles.wide}>Tableaux</a>
+        <a href="#jeux" className={styles.wide}>Jeux</a>
         <a href="#questions" className={styles.wide}>Questions</a>
-        <a href={ORDER_OTHER} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a href="#commander">Commander</a>
       </header>
+
+      <section id="accueil" className={e.hero}>
+        <div>
+          <p className={e.kicker}>La startup des émotions · Dakar</p>
+          <h1>Laissez-vous des <em>émotions</em>. Laissez-vous des <em>souvenirs</em>.</h1>
+          <p className={e.heroLead}>
+            Des tableaux avec un QR code pour vous écrire, des mugs qui cachent une lettre, des jeux de cartes, de dames et de ludo avec les visages de ceux que vous aimez.
+          </p>
+          <div className={e.ctas}>
+            <a className={e.cta} href="#creer">Créer mon cadeau</a>
+            <a className={e.ghost} href="#conversation">Voir comment ça marche</a>
+          </div>
+          <ul className={e.proofs}>
+            <li>Imprimé à Dakar</li>
+            <li>Un vrai QR code</li>
+            <li>Sans application</li>
+            <li>Commande en ligne</li>
+          </ul>
+        </div>
+        <div className={e.heroArt}>
+          <figure className={`${e.shot} ${e.shotMain}`}>
+            <img src="/emotion/tableau-couple.jpg" alt="Fatou et Moussa tiennent leur tableau d'amour : leurs photos, leurs prénoms et un QR code" width="1470" height="986" fetchPriority="high" />
+          </figure>
+          <figure className={`${e.shot} ${e.shotMug}`}>
+            <img src="/emotion/mug-photo.jpg" alt="Un mug avec la photo d'un couple et leurs prénoms" width="900" height="1125" />
+          </figure>
+          <p className={e.scanMe}>Scannez le QR code<small>Il marche, essayez !</small></p>
+          <div className={`${e.sticker} ${e.st1}`}><img src="/emotion/perso/maman.jpg" alt="" /><span>Joie</span></div>
+          <div className={`${e.sticker} ${e.st2}`}><img src="/emotion/perso/fille.jpg" alt="" /><span>Surprise</span></div>
+          <div className={`${e.sticker} ${e.st3}`}><img src="/emotion/perso/papa.jpg" alt="" /><span>Fierté</span></div>
+        </div>
+      </section>
+
+      <section className={e.feel} aria-labelledby="emotions">
+        <h2 id="emotions" className={styles.h2}>Chaque objet garde une émotion</h2>
+        <p>La joie d&apos;un anniversaire, la fierté d&apos;un mariage, le manque de quelqu&apos;un qui est loin. Vous l&apos;offrez aujourd&apos;hui, elle est encore là dans dix ans.</p>
+        <div className={e.marquee}>
+          <div className={e.track}>
+            {[0, 1].map((copy) =>
+              FEELINGS.map((f) => (
+                <figure key={`${copy}-${f.src}`} style={{ "--r": `${f.r}deg` } as React.CSSProperties} aria-hidden={copy === 1 || undefined}>
+                  <img src={`/emotion/emotions/${f.src}.jpg`} alt="" width="600" height="800" loading="lazy" />
+                  <figcaption>{f.text}</figcaption>
+                </figure>
+              )),
+            )}
+          </div>
+        </div>
+      </section>
 
       <PrintShop font={gabarito.style.fontFamily} />
 
-      <section className={`${styles.band} ${styles.motto}`}>
-        <p>{MOTTO}</p>
-        <p>Chaque objet est une émotion que vous laissez à la personne à côté de vous : la joie d&apos;un anniversaire, la fierté d&apos;un mariage, le manque de quelqu&apos;un qui est loin.</p>
-      </section>
-
       <section id="ecrire" className={`${styles.band} ${styles.ecrire}`}>
         <h2 className={styles.h2}>Le tableau sur lequel on s&apos;écrit</h2>
-        <p className={styles.lead}>Tout le monde connaît les tableaux avec un QR code. Avec {EMOTION_NAME}, le QR code ouvre une conversation privée : les personnes du tableau s&apos;y écrivent, aujourd&apos;hui et dans dix ans.</p>
-        <ul className={styles.tips}>
+        <p className={styles.lead}>Votre photo, vos prénoms et un QR code. On le scanne : votre lettre s&apos;ouvre, puis une conversation privée où les personnes du tableau s&apos;écrivent, aujourd&apos;hui et dans dix ans.</p>
+        <ul className={e.kinds}>
           {KINDS.map((k) => (
             <li key={k.name}>
-              <svg viewBox="0 0 300 200" aria-hidden="true"><rect width="300" height="200" fill={k.bg} />{k.art}</svg>
+              <figure>
+                <img src={k.img} alt={k.alt} loading="lazy" style={k.pos ? { objectPosition: k.pos } : undefined} />
+                <span className={e.tag}>{k.tag}</span>
+              </figure>
               <h3>{k.name}</h3>
               <p>{k.text}</p>
             </li>
@@ -122,41 +173,45 @@ export default function EmotionPage() {
           <li><strong>On scanne le QR code du tableau</strong>Votre mot s&apos;ouvre, puis la conversation dans Yes ABMCY, la messagerie d&apos;ABMCY.</li>
           <li><strong>Vous vous écrivez quand vous voulez</strong>Seules les personnes du tableau entrent. Les messages restent, comme des souvenirs.</li>
         </ol>
+        <div className={e.tryIt}>
+          <p>Les QR codes des photos marchent : scannez-en un avec votre téléphone, ou ouvrez le tableau d&apos;exemple ici.</p>
+          <Link className={e.cta} href="/m/amour">Ouvrir le tableau de Fatou &amp; Moussa</Link>
+        </div>
       </section>
 
-      <section className={styles.band}>
-        <h2 className={styles.h2}>Choisissez bien vos photos</h2>
-        <ul className={styles.tips}>
-          <li>
-            <svg viewBox="0 0 300 200" aria-hidden="true">
-              <rect width="300" height="200" fill="#00a3e4" />
-              <svg x="40" y="-4" width="220" height="220" viewBox="0 0 200 200"><PersoArt who="maman" /></svg>
-            </svg>
-            <h3>Le visage de près</h3>
-            <p>Une personne par photo, de face. Sur une carte ou un pion, un visage lointain ne se voit plus.</p>
-          </li>
-          <li>
-            <svg viewBox="0 0 300 200" aria-hidden="true">
-              <rect width="300" height="200" fill="#ffdd00" />
-              <circle cx="256" cy="38" r="58" fill="#fff" />
-              <circle cx="256" cy="38" r="36" fill="#ff9d00" />
-              <svg x="20" y="-2" width="214" height="214" viewBox="0 0 200 200"><PersoArt who="fils" /></svg>
-            </svg>
-            <h3>En plein jour</h3>
-            <p>La lumière du jour donne de belles couleurs. Évitez les filtres et les photos prises la nuit.</p>
-          </li>
-          <li>
-            <svg viewBox="0 0 300 200" aria-hidden="true">
-              <rect width="300" height="200" fill="#e5007d" />
-              <path d="M70 26h160a16 16 0 0 1 16 16v130l26 18H70a16 16 0 0 1-16-16V42a16 16 0 0 1 16-16z" fill="#fff" />
-              <svg x="68" y="40" width="112" height="136" viewBox="16 6 168 200" preserveAspectRatio="xMidYMin slice"><rect x="-40" width="300" height="220" fill="#bfe9fb" /><PersoArt who="fille" /></svg>
-              <rect x="190" y="138" width="46" height="34" rx="8" fill="#14161a" />
-              <text x="213" y="162" textAnchor="middle" fontWeight="800" fontSize="20" fill="#fff">HD</text>
-            </svg>
-            <h3>En qualité HD</h3>
-            <p>Dans WhatsApp, touchez « HD » avant d&apos;envoyer, ou envoyez la photo comme document.</p>
-          </li>
+      <section id="conversation" className={e.conv}>
+        <p className={e.kicker}>En direct</p>
+        <h2 className={styles.h2}>Ce que voit la personne qui scanne</h2>
+        <p className={e.lead}>Pas d&apos;application, pas de compte pour lire : l&apos;appareil photo suffit. La conversation reste privée, seulement pour les personnes du tableau.</p>
+        <LetterDemo />
+      </section>
+
+      <section id="jeux" className={`${styles.band} ${e.games}`}>
+        <h2 className={styles.h2}>Jouez avec les visages de ceux que vous aimez</h2>
+        <p className={e.lead}>Les soirées de jeux deviennent des souvenirs : chaque carte, chaque pion porte une photo de la famille ou des amis.</p>
+        <ul className={e.gameGrid}>
+          {GAMES.map((g) => (
+            <li key={g.name} className={e.game}>
+              <img src={g.img} alt={g.alt} width="1600" height="1067" loading="lazy" />
+              <div>
+                <h3>{g.name}</h3>
+                <p>{g.text}</p>
+                <b>{g.price}</b>
+              </div>
+            </li>
+          ))}
         </ul>
+        <div className={e.life}>
+          <figure>
+            <img src="/emotion/jeu-bibliotheque.jpg" alt="Deux personnes jouent une partie autour d'une table" width="736" height="1104" loading="lazy" />
+            <figcaption>Les parties du dimanche</figcaption>
+          </figure>
+          <figure>
+            <img src="/emotion/jeu-pique-nique.jpg" alt="Des amis rient autour d'un plateau de jeu pendant un pique-nique" width="736" height="910" loading="lazy" />
+            <figcaption>Les pique-niques entre amis</figcaption>
+          </figure>
+        </div>
+        <div className={e.ctas}><a className={e.cta} href="#creer">Mettre nos visages sur un jeu</a></div>
       </section>
 
       <section id="lettre" className={`${styles.band} ${styles.letter}`}>
@@ -171,11 +226,52 @@ export default function EmotionPage() {
             <p className={styles.price}>Le mug avec QR code : <b>{prix(mugqr.price!)} FCFA</b></p>
             <Link href={`/m/${PRINT_DEMO.code}`} className={styles.demo}>Lire une lettre d&apos;exemple</Link>
           </div>
-          <div className={`${styles.paper} ${letterFont.className}`}>
-            <h3>{demo.titre}</h3>
-            {demo.texte.split("\n\n").map((p) => <p key={p}>{p}</p>)}
-            <p className={styles.reply}>« {PRINT_DEMO.reponses[0].texte} »<small>Réponse de {PRINT_DEMO.reponses[0].nom}, lettre d&apos;exemple</small></p>
+          <div className={e.mugStack}>
+            <img src="/emotion/mug-photo.jpg" alt="Un mug avec la photo d'un couple, tenu par une main" width="900" height="1125" loading="lazy" />
+            <div className={`${styles.paper} ${letterFont.className}`}>
+              <h3>{demo.titre}</h3>
+              <p>{demo.texte.split("\n\n")[0]}</p>
+              <p className={styles.reply}>« {PRINT_DEMO.reponses[0].texte} »<small>Réponse de {PRINT_DEMO.reponses[0].nom}</small></p>
+            </div>
           </div>
+        </div>
+      </section>
+
+      <section className={styles.band}>
+        <h2 className={styles.h2}>Choisissez bien vos photos</h2>
+        <ul className={styles.tips}>
+          <li>
+            <img className={e.tipImg} src="/emotion/perso/maman.jpg" alt="" loading="lazy" />
+            <h3>Le visage de près</h3>
+            <p>Une personne par photo, de face. Sur une carte ou un pion, un visage lointain ne se voit plus.</p>
+          </li>
+          <li>
+            <img className={e.tipImg} src="/emotion/emotions/joie.jpg" alt="" loading="lazy" style={{ objectPosition: "50% 30%" }} />
+            <h3>En plein jour</h3>
+            <p>La lumière du jour donne de belles couleurs. Évitez les filtres et les photos prises la nuit.</p>
+          </li>
+          <li>
+            <img className={e.tipImg} src="/emotion/emotions/complices.jpg" alt="" loading="lazy" style={{ objectPosition: "50% 40%" }} />
+            <h3>En qualité HD</h3>
+            <p>Dans WhatsApp, touchez « HD » avant d&apos;envoyer, ou envoyez la photo comme document.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="commander" className={`${styles.band} ${e.orderBand}`}>
+        <div className={e.orderGrid}>
+          <div className={e.orderIntro}>
+            <p className={e.kicker}>Commande en ligne</p>
+            <h2 className={styles.h2}>Commandez en deux minutes</h2>
+            <p className={e.lead}>Choisissez vos objets, laissez votre nom et votre numéro WhatsApp. C&apos;est tout.</p>
+            <ol className={e.orderSteps}>
+              <li>Vous recevez votre numéro de commande</li>
+              <li>Nous vous appelons pour confirmer le prix et le délai</li>
+              <li>Vous envoyez vos photos sur WhatsApp</li>
+              <li>Nous imprimons à Dakar et nous livrons</li>
+            </ol>
+          </div>
+          <OrderForm />
         </div>
       </section>
 

@@ -89,7 +89,7 @@
 .head {
   padding: 22px var(--gut) 16px;
 }
-.head h1 {
+.head :is(h1, h2) {
   font-size: clamp(2.1rem, 9.6vw, 4rem);
   line-height: 0.98;
   letter-spacing: -0.03em;
@@ -97,14 +97,14 @@
   text-wrap: balance;
 }
 /* chaque mot monte derriere sa ligne */
-.head h1 > span {
+.head :is(h1, h2) > span {
   display: inline-block;
   overflow: hidden;
   padding: 0.04em 0.24em 0.14em 0;
   margin: -0.04em 0 -0.14em;
   vertical-align: top;
 }
-.head h1 > span > span {
+.head :is(h1, h2) > span > span {
   display: inline-block;
   animation: word 620ms cubic-bezier(0.16, 0.9, 0.2, 1) both;
 }
@@ -628,6 +628,20 @@
   background: #4a4f57;
   color: #fff;
 }
+.orderWays {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3vw, 18px);
+}
+.waLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
 .after {
   margin-top: 12px !important;
   font-size: 0.98rem;
@@ -926,7 +940,7 @@
     grid-column: 1;
     padding: 30px 0 16px var(--gut);
   }
-  .head h1 {
+  .head :is(h1, h2) {
     font-size: clamp(2.6rem, 4.05vw, 4.6rem);
     min-height: 1.96em;
   }
@@ -990,7 +1004,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .flood,
-  .head h1 > span > span,
+  .head :is(h1, h2) > span > span,
   .hint {
     animation: none;
   }
