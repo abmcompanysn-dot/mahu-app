@@ -8,9 +8,10 @@ import (
 
 // Prise de rendez-vous sur le profil public (handlers/rendezvous.go).
 // L'option est fermee par defaut : un admin l'active compte par compte
-// (User.RdvEnabled), puis le titulaire choisit ses horaires dans
-// /dashboard/rendez-vous. Le bouton n'apparait sur le profil qu'une fois
-// les deux faits.
+// (User.RdvEnabled), ce qui pose des horaires par defaut (lun-ven 9 h-17 h)
+// si le compte n'en a pas ; le titulaire les change dans
+// /dashboard/rendez-vous. Le bouton n'apparait sur le profil qu'avec
+// l'option ET des horaires.
 const (
 	RdvConfigsCollection = "rdv_configs"
 	RdvCollection        = "rendez_vous"

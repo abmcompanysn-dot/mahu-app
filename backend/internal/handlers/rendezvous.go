@@ -584,8 +584,30 @@ func (d *Deps) SetUserRdvEnabled(w http.ResponseWriter, r *http.Request, userIDH
 		httpx.WriteError(w, http.StatusInternalServerError, "Erreur serveur")
 		return
 	}
+	// Sans horaires, le bouton n'apparait pas : a l'ouverture, on pose les
+	// horaires par defaut (lun-ven 9 h-17 h) si le titulaire n'en a pas encore.
+	// Il les change ensuite dans « Mes rendez-vous ».
+	if req.RdvEnabled {
+		if err := poserHorairesParDefaut(ctx, user.ID); err != nil {
+			httpx.WriteError(w, http.StatusInternalServerError, "Erreur serveur")
+			return
+		}
+	}
 	invalidateUserProfiles(ctx, &user)
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"success": true})
+}
+
+// poserHorairesParDefaut cree les horaires par defaut d'un compte, sans
+// toucher a ceux qu'il a deja enregistres.
+func poserHorairesParDefaut(ctx context.Context, userID primitive.ObjectID) error {
+	def := rdvConfigParDefaut(userID)
+	_, err := db.Collection(models.RdvConfigsCollection).UpdateOne(ctx, bson.M{"_id": userID},
+		bson.M{"$setOnInsert": bson.M{
+			"plages": def.Plages, "pauseStart": def.PauseStart, "pauseEnd": def.PauseEnd,
+			"minutes": def.Minutes, "prevenance": def.Prevenance, "joursAvance": def.JoursAvance,
+			"updatedAt": time.Now(),
+		}}, options.Update().SetUpsert(true))
+	return err
 }
 
 // sansAccents : objet d'e-mail en ASCII (l'envoi SMTP de secours ne l'encode pas).
