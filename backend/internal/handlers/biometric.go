@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -131,7 +132,12 @@ func (d *Deps) GetCardPublicInfo(w http.ResponseWriter, r *http.Request, cardCod
 		// Printed NFC cards (codes from /admin/cards) point here too: an
 		// activated card opens its owner's profile, a new one the signup
 		// page with the code pre-filled.
-		if physical == "activate" {
+		if physical == partnerDiarraRedirect {
+			// Pre-carte du DIARRA Summit encore vierge : page d'activation
+			// DIARRA (cadeaux du Summit), code pre-rempli.
+			redirectMode = "url"
+			redirectURL = diarraCardURL(cardCode)
+		} else if physical == "activate" {
 			redirectMode = "activate"
 		} else {
 			redirectMode = "profile"
@@ -381,6 +387,39 @@ func (d *Deps) FaceVerify(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"success": true, "token": token, "role": user.Role})
 }
 
+// partnerDiarraRedirect — valeur de physicalCardRedirect pour une pre-carte
+// DIARRA encore vierge (jamais un slug de profil : contient « : »).
+const partnerDiarraRedirect = "partner:diarra"
+
+// isDiarraCardCode — pre-cartes remises au DIARRA Summit (2026-12-26,
+// decision du fondateur) : seulement les cartes au prefixe BB, et seulement
+// tant qu'elles ne sont pas activees (appele pour une carte vierge). Les
+// autres cartes MAHU ne changent pas. DIARRA_CARD_PREFIXES (« BB-,XX- »)
+// permet d'ajuster sans redeployer le code.
+func isDiarraCardCode(code string) bool {
+	prefixes := os.Getenv("DIARRA_CARD_PREFIXES")
+	if prefixes == "" {
+		prefixes = "BB-"
+	}
+	code = strings.ToUpper(strings.TrimSpace(code))
+	for _, p := range strings.Split(prefixes, ",") {
+		if p = strings.ToUpper(strings.TrimSpace(p)); p != "" && strings.HasPrefix(code, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// diarraCardURL — page DIARRA qui active une pre-carte du Summit
+// (DIARRA_CARD_URL pour la changer sans redeployer le code).
+func diarraCardURL(cardCode string) string {
+	base := os.Getenv("DIARRA_CARD_URL")
+	if base == "" {
+		base = "https://diarra.app/summit/carte/"
+	}
+	return base + "?code=" + url.QueryEscape(strings.ToUpper(strings.TrimSpace(cardCode)))
+}
+
 // physicalCardRedirect returns the owner's profile slug for an activated
 // printed card, "activate" for a card nobody has claimed yet, or "" when the
 // code isn't a printed card (or was deactivated).
@@ -394,6 +433,9 @@ func physicalCardRedirect(ctx context.Context, cardCode string) (string, error) 
 		return "", nil
 	}
 	if card.EmailProprietaire == "" {
+		if isDiarraCardCode(card.CodeCarte) {
+			return partnerDiarraRedirect, nil
+		}
 		return "activate", nil
 	}
 	owner, err := findUserByEmail(ctx, card.EmailProprietaire)
